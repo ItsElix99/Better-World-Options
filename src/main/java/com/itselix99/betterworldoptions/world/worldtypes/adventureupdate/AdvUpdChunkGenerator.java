@@ -18,7 +18,7 @@ import net.minecraft.world.biome.Biome;
 import net.minecraft.world.chunk.ChunkSource;
 import net.minecraft.world.gen.feature.DungeonFeature;
 import net.modificationstation.stationapi.api.util.math.MathHelper;
-import net.modificationstation.stationapi.impl.world.CaveGenBaseImpl;
+import net.modificationstation.stationapi.impl.world.chunk.FlattenedChunk;
 import net.modificationstation.stationapi.impl.worldgen.WorldDecoratorImpl;
 
 public class AdvUpdChunkGenerator extends BWOChunkGenerator {
@@ -38,23 +38,22 @@ public class AdvUpdChunkGenerator extends BWOChunkGenerator {
         this.advUpdBiomeProperties = (AdvUpdBiomeProperties) this.biomeProperties;
         this.amplified = this.bwoProperties.bwo_getOptionValue("Amplified", OptionType.WORLD_TYPE_OPTION, false);
 
-        this.cave = new AdvUpdCaveWorldCarver();
-        ((CaveGenBaseImpl) this.cave).stationapi_setWorld(world);
+        this.cave = new AdvUpdCaveWorldCarver(this, world);
     }
 
-    public void buildTerrain(int chunkX, int chunkZ, byte[] blocks, double[] temperatures) {
+    public void buildTerrain(FlattenedChunk chunk, int chunkX, int chunkZ, byte[] blocks, double[] temperatures) {
         this.biomes = ((AdvUpdBiomeSource) this.world.method_1781()).getNoiseBiomes(this.biomes, chunkX * 4 - 2, chunkZ * 4 - 2, 10, 10);
-        super.buildTerrain(chunkX, chunkZ, blocks, temperatures);
+        super.buildTerrain(chunk, chunkX, chunkZ, blocks, temperatures);
     }
 
-    public void buildSurfaces(int chunkX, int chunkZ, byte[] blocks, Biome[] biomes) {
+    public void buildSurfaces(FlattenedChunk chunk, int chunkX, int chunkZ, byte[] blocks, Biome[] biomes) {
         this.biomes = this.world.method_1781().getBiomesInArea(this.biomes, chunkX * 16, chunkZ * 16, 16, 16);
-        super.buildSurfaces(chunkX, chunkZ, blocks, this.biomes);
+        super.buildSurfaces(chunk, chunkX, chunkZ, blocks, this.biomes);
     }
 
-    protected void initBuffers(int chunkX, int chunkZ, double scale) {
+    protected void initBuffers(int chunkX, int chunkZ, double noiseScale) {
         if (!Config.BWOConfig.world.beachFix) {
-            this.depthBuffer = this.perlinNoise3.generateNoiseAdvUpd(this.depthBuffer, chunkX * 16, chunkZ * 16, 0, 16, 16, 1, scale * 2.0D, scale * 2.0D, scale * 2.0D);
+            this.depthBuffer = this.perlinNoise3.generateNoiseAdvUpd(this.depthBuffer, chunkX * 16, chunkZ * 16, 0, 16, 16, 1, noiseScale * 2.0D, noiseScale * 2.0D, noiseScale * 2.0D);
         }
     }
 
@@ -74,7 +73,7 @@ public class AdvUpdChunkGenerator extends BWOChunkGenerator {
         return new int[]{topBlock, soilBlock};
     }
 
-    protected int[] generateBeachesAndErosion(int chunkX, int chunkZ, int x, int z, double scale) {
+    protected int[] generateBeachesAndErosion(int chunkX, int chunkZ, int x, int z, double noiseScale) {
         int erosion;
 
         if (!Config.BWOConfig.world.beachFix) {
@@ -82,7 +81,7 @@ public class AdvUpdChunkGenerator extends BWOChunkGenerator {
         } else {
             double worldX = (chunkX << 4) + x;
             double worldZ = (chunkZ << 4) + z;
-            erosion = (int)(this.perlinNoise3.sample(worldX * scale * 2.0D, worldZ * scale * 2.0D) / 3.0D + 3.0D + this.random.nextDouble() * 0.25D);
+            erosion = (int)(this.perlinNoise3.sample(worldX * noiseScale * 2.0D, worldZ * noiseScale * 2.0D) / 3.0D + 3.0D + this.random.nextDouble() * 0.25D);
         }
 
         return new int[]{0, 0, erosion};
@@ -107,11 +106,6 @@ public class AdvUpdChunkGenerator extends BWOChunkGenerator {
 
     protected double[] getTemperatures(int chunkX, int chunkZ) {
         return ((AdvUpdBiomeSource) this.world.method_1781()).getTemperaturesD(chunkX * 16, chunkZ * 16, 16, 16);
-    }
-
-    protected void generateCaves(int chunkX, int chunkZ, byte[] blocks) {
-        this.cave.place(this, this.world, chunkX, chunkZ, blocks);
-        this.ravine.place(this, this.world, chunkX, chunkZ, blocks);
     }
 
     protected double[] generateHeightMap(double[] heightMap, int x, int y, int z, int sizeX, int sizeY, int sizeZ) {
@@ -142,7 +136,6 @@ public class AdvUpdChunkGenerator extends BWOChunkGenerator {
 
         for (int var17 = 0; var17 < sizeX; ++var17) {
             for (int var18 = 0; var18 < sizeZ; ++var18) {
-                double islandOffset = this.getIslandOffset(x + var17, z + var18, -200.0D);
                 float var19 = 0.0F;
                 float var20 = 0.0F;
                 float var21 = 0.0F;
@@ -217,22 +210,9 @@ public class AdvUpdChunkGenerator extends BWOChunkGenerator {
                     double var45 = (this.perlinNoiseBuffer[var15] / 10.0D + 1.0D) / 2.0D;
                     if (var45 < 0.0D) {
                         var37 = var41;
-
-                        if (this.finiteWorld && !this.finiteWorldType.equals("MCPE")){
-                            var37 += islandOffset;
-                        }
                     } else if (var45 > 1.0D) {
                         var37 = var43;
-
-                        if (this.finiteWorld && !this.finiteWorldType.equals("MCPE")){
-                            var37 += islandOffset;
-                        }
                     } else {
-                        if (this.finiteWorld && !this.finiteWorldType.equals("MCPE")){
-                            var41 += islandOffset;
-                            var43 += islandOffset;
-                        }
-
                         var37 = var41 + (var43 - var41) * var45;
                     }
 

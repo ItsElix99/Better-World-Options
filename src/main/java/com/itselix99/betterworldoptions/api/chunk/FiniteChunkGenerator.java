@@ -12,7 +12,9 @@ import net.minecraft.block.MushroomPlantBlock;
 import net.minecraft.block.PlantBlock;
 import net.minecraft.util.math.MathHelper;
 import net.minecraft.world.World;
+import net.minecraft.world.biome.Biome;
 import net.minecraft.world.storage.WorldStorage;
+import net.modificationstation.stationapi.impl.world.chunk.FlattenedChunk;
 
 import java.io.*;
 import java.lang.reflect.Field;
@@ -107,13 +109,12 @@ public class FiniteChunkGenerator extends BWOChunkGenerator {
     protected void pregenerateTerrain() {
     }
 
-    protected void copyFullWorldToChunks(int chunkX, int chunkZ, byte[] blocks, int bottomBlock) {
+    protected void copyFullWorldToChunks(FlattenedChunk chunk, int chunkX, int chunkZ, byte[] blocks, int bottomBlock) {
         if (this.storageActive) {
             int startX = chunkX * 16;
             int startZ = chunkZ * 16;
 
             int worldHeight = 64;
-            int chunkHeight = this.world.getHeight();
             int yOffset = 32;
 
             for (int x = 0; x < 16; x++) {
@@ -121,19 +122,19 @@ public class FiniteChunkGenerator extends BWOChunkGenerator {
                     int worldX = startX + x;
                     int worldZ = startZ + z;
 
-                    for (int y = 0; y < chunkHeight; y++) {
-                        int chunkIndex = (x * 16 + z) * this.world.getHeight() + y;
+                    for (int y = this.world.getBottomY(); y < this.world.getTopY(); y++) {
+                        int chunkIndex = this.getBlocksIndex(x, z, y);
 
                         int worldY = y - yOffset;
                         if (worldX >= 0 && worldX < this.width && worldZ >= 0 && worldZ < this.length) {
                             if (worldY >= 0 && worldY < worldHeight) {
                                 int worldIndex = (worldY * this.length + worldZ) * this.width + worldX;
-                                blocks[chunkIndex] = this.fullWorldBlocks.get(worldIndex);
+                                this.setBlock(chunk, x, y, z, blocks, chunkIndex, this.fullWorldBlocks.get(worldIndex));
                             } else if (y < yOffset) {
-                                blocks[chunkIndex] = (byte) bottomBlock;
+                                this.setBlock(chunk, x, y, z, blocks, chunkIndex, bottomBlock);
                             }
                         } else {
-                            blocks[chunkIndex] = 0;
+                            this.setBlock(chunk, x, y, z, blocks, chunkIndex, 0);
                         }
                     }
                 }
@@ -214,6 +215,21 @@ public class FiniteChunkGenerator extends BWOChunkGenerator {
 
             System.gc();
         }
+    }
+
+    protected void initBuffers(int chunkX, int chunkZ, double noiseScale) {
+    }
+
+    protected Biome getBiome(Biome[] biomes, int x, int z) {
+        return biomes[z + x * 16];
+    }
+
+    protected int[] generateBeachesAndErosion(int chunkX, int chunkZ, int x, int z, double noiseScale) {
+        return new int[]{0, 0, 1};
+    }
+
+    protected int getBlocksIndex(int x, int z, int y) {
+        return ((x * 16 + z) * net.modificationstation.stationapi.api.util.math.MathHelper.smallestEncompassingPowerOfTwo(this.world.getHeight()) + y) - this.world.getBottomY();
     }
 
     protected void placeBlockOnDirt(int blockId) {

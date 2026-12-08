@@ -11,6 +11,7 @@ import net.minecraft.world.World;
 import net.minecraft.world.biome.Biome;
 import net.minecraft.world.chunk.ChunkSource;
 import net.minecraft.world.gen.feature.*;
+import net.modificationstation.stationapi.impl.world.chunk.FlattenedChunk;
 import net.modificationstation.stationapi.impl.worldgen.WorldDecoratorImpl;
 
 import java.util.Random;
@@ -28,11 +29,11 @@ public class Alpha120ChunkGenerator extends OldChunkGenerator {
         this.forestNoise = new BWOOctavePerlinNoiseSampler(this.random, 8, true);
     }
 
-    protected void initBuffers(int chunkX, int chunkZ, double scale) {
+    protected void initBuffers(int chunkX, int chunkZ, double noiseScale) {
         if (!Config.BWOConfig.world.beachFix) {
-            this.sandBuffer = this.perlinNoise2.generateNoise(this.sandBuffer, chunkX * 16, chunkZ * 16, 0.0D, 16, 16, 1, scale, scale, 1.0D);
-            this.gravelBuffer = this.perlinNoise2.generateNoise(this.gravelBuffer, chunkZ * 16, 109.0134D, chunkX * 16, 16, 1, 16, scale, 1.0D, scale);
-            this.depthBuffer = this.perlinNoise3.generateNoise(this.depthBuffer, chunkX * 16, chunkZ * 16, 0.0D, 16, 16, 1, scale * 2.0D, scale * 2.0D, scale * 2.0D);
+            this.sandBuffer = this.perlinNoise2.generateNoise(this.sandBuffer, chunkX * 16, chunkZ * 16, 0.0D, 16, 16, 1, noiseScale, noiseScale, 1.0D);
+            this.gravelBuffer = this.perlinNoise2.generateNoise(this.gravelBuffer, chunkZ * 16, 109.0134D, chunkX * 16, 16, 1, 16, noiseScale, 1.0D, noiseScale);
+            this.depthBuffer = this.perlinNoise3.generateNoise(this.depthBuffer, chunkX * 16, chunkZ * 16, 0.0D, 16, 16, 1, noiseScale * 2.0D, noiseScale * 2.0D, noiseScale * 2.0D);
         }
     }
 
@@ -43,7 +44,7 @@ public class Alpha120ChunkGenerator extends OldChunkGenerator {
         return new int[]{topBlock, soilBlock};
     }
 
-    protected int[] generateBeachesAndErosion(int chunkX, int chunkZ, int x, int z, double scale) {
+    protected int[] generateBeachesAndErosion(int chunkX, int chunkZ, int x, int z, double noiseScale) {
         if (!Config.BWOConfig.world.beachFix) {
             int sandBeach = this.sandBuffer[x + z * 16] + this.random.nextDouble() * 0.2D > 0.0D ? 1 : 0;
             int gravelBeach = this.gravelBuffer[x + z * 16] + this.random.nextDouble() * 0.2D > 3.0D ? 1 : 0;
@@ -51,7 +52,7 @@ public class Alpha120ChunkGenerator extends OldChunkGenerator {
 
             return new int[]{sandBeach, gravelBeach, erosion};
         } else {
-            return super.generateBeachesAndErosion(chunkX, chunkZ, x, z, scale);
+            return super.generateBeachesAndErosion(chunkX, chunkZ, x, z, noiseScale);
         }
     }
 
@@ -62,13 +63,13 @@ public class Alpha120ChunkGenerator extends OldChunkGenerator {
     protected int getWaterBlock(double temperature, int y, boolean buildSurfaces) {
         double temp = this.theme.isCold() ? 1.1D : 0.5D;
         if (buildSurfaces) {
-            if (Config.BWOConfig.world.beachFix && temperature < temp && y == this.worldType.getSeaLevel() - 1) {
+            if (Config.BWOConfig.world.beachFix && temperature < temp && y == this.getSeaLevel(this.worldType.getSeaLevel() - 1)) {
                 return this.theme.getSurfaceLiquidBlock();
             } else {
                 return this.theme.getLiquidBlock();
             }
         } else {
-            if (temperature < temp && y == this.worldType.getSeaLevel() - 1) {
+            if (temperature < temp && y == this.getSeaLevel(this.worldType.getSeaLevel() - 1)) {
                 return this.theme.getSurfaceLiquidBlock();
             } else {
                 return this.theme.getLiquidBlock();
@@ -76,15 +77,15 @@ public class Alpha120ChunkGenerator extends OldChunkGenerator {
         }
     }
 
-    protected int[] generateSandstone(int remainingSurfaceDepth, int soilBlock) {
-        return new int[]{remainingSurfaceDepth, soilBlock};
+    protected int[] generateSandstone(int remainingSoilDepth, int soilBlock) {
+        return new int[]{remainingSoilDepth, soilBlock};
     }
 
-    protected void generateCaves(int chunkX, int chunkZ, byte[] blocks) {
-        this.cave.place(this, this.world, chunkX, chunkZ, blocks);
+    protected void generateCaves(FlattenedChunk chunk, int chunkX, int chunkZ, byte[] blocks) {
+        this.cave.place(this, this.world, chunk, chunkX, chunkZ, blocks);
 
         if (Config.BWOConfig.world.ravineGeneration && Config.BWOConfig.world.ravineGenWithOldFeatures) {
-            this.ravine.place(this, this.world, chunkX, chunkZ, blocks);
+            this.ravine.place(this, this.world, chunk, chunkX, chunkZ, blocks);
         }
     }
 
@@ -110,8 +111,6 @@ public class Alpha120ChunkGenerator extends OldChunkGenerator {
             int var18 = var17 * var16 + var16 / 2;
 
             for(int var19 = 0; var19 < sizeZ; ++var19) {
-                double islandOffset = this.getIslandOffset(x + var17, z + var19, -200.0D);
-
                 int var20 = var19 * var16 + var16 / 2;
                 double var21 = var12[var18 * 16 + var20];
                 double var23 = var13[var18 * 16 + var20] * var21;
@@ -169,22 +168,9 @@ public class Alpha120ChunkGenerator extends OldChunkGenerator {
                     double var42 = (this.perlinNoiseBuffer[var14] / 10.0D + 1.0D) / 2.0D;
                     if (var42 < 0.0D) {
                         var34 = var38;
-
-                        if (this.finiteWorld && !this.finiteWorldType.equals("MCPE")){
-                            var34 += islandOffset;
-                        }
                     } else if (var42 > 1.0D) {
                         var34 = var40;
-
-                        if (this.finiteWorld && !this.finiteWorldType.equals("MCPE")){
-                            var34 += islandOffset;
-                        }
                     } else {
-                        if (this.finiteWorld && !this.finiteWorldType.equals("MCPE")){
-                            var38 += islandOffset;
-                            var40 += islandOffset;
-                        }
-
                         var34 = var38 + (var40 - var38) * var42;
                     }
 
@@ -366,7 +352,7 @@ public class Alpha120ChunkGenerator extends OldChunkGenerator {
             }
         }
 
-        if (var6 == Biome.SWAMPLAND || var6 == Biome.SHRUBLAND || var6 == Biome.SAVANNA) {
+        if (var6 != Biome.FOREST || var6 != Biome.RAINFOREST || var6 != Biome.SEASONAL_FOREST || var6 != Biome.TAIGA || var6 != Biome.DESERT || var6 != Biome.TUNDRA || var6 != Biome.PLAINS) {
             if (this.theme.isDenseWoods()) {
                 var14 += var13 + 5;
             }

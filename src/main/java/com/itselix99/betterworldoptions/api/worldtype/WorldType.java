@@ -30,7 +30,6 @@ import net.minecraft.world.biome.source.BiomeSource;
 import net.minecraft.world.biome.source.FixedBiomeSource;
 import net.minecraft.world.chunk.ChunkSource;
 import net.minecraft.world.gen.chunk.NetherChunkGenerator;
-import net.minecraft.world.gen.chunk.OverworldChunkGenerator;
 import net.minecraft.world.gen.chunk.SkyChunkGenerator;
 import net.modificationstation.stationapi.api.util.Identifier;
 import net.modificationstation.stationapi.api.util.Namespace;
@@ -64,7 +63,7 @@ public class WorldType {
     private int blockToSpawn = Block.SAND.id;
 
     public WorldType(Identifier id, String displayName, String name, String icon, String[] description) {
-        this.chunkGenerators.put(0, OverworldChunkGenerator.class);
+        this.chunkGenerators.put(0, BWOOverworldChunkGenerator.class);
         this.chunkGenerators.put(-1, NetherChunkGenerator.class);
         this.chunkGenerators.put(1, SkyChunkGenerator.class);
         this.id = id;
@@ -274,7 +273,7 @@ public class WorldType {
     static {
         defaultWorldType.setLegacyId("Default");
 
-        WorldType Amplified = new WorldType(AltOverworldChunkGenerator.class, BetterWorldOptions.NAMESPACE.id("amplified"), "Amplified", "Amplified", "/assets/betterworldoptions/gui/amplified.png", new String[]{"Minecraft's default world generator", "but AMPLIFIED"});
+        WorldType Amplified = new WorldType(BetterWorldOptions.NAMESPACE.id("amplified"), "Amplified", "Amplified", "/assets/betterworldoptions/gui/amplified.png", new String[]{"Minecraft's default world generator", "but AMPLIFIED"});
         Amplified.setLegacyId("Amplified");
 
         WorldType Nether = new WorldType(BetterWorldOptions.NAMESPACE.id("nether"), "Nether", "Nether", "/assets/betterworldoptions/gui/nether.png", new String[]{"Start the world in the Nether", "dimension"});

@@ -22,6 +22,12 @@ public class Config {
     }
 
     public static class BWOWorld {
+        @ConfigEntry(name = "Modern Height Limit")
+        public Boolean modernHeightLimit = false;
+
+        @ConfigEntry(name = "Use Block States")
+        public Boolean useBlockStates = false;
+
         @ConfigEntry(
                 name = "World height limit",
                 multiplayerSynced = true,
@@ -29,9 +35,6 @@ public class Config {
                 comment = "0 = 128, 1 = 256, 2 = 512"
         )
         public WorldHeightConfigEnum worldHeightLimit = WorldHeightConfigEnum.H128;
-
-        @ConfigEntry(name = "Fix terrain gen in Default world type", description = "Fix terrain gen above height 128 in Default world type (may cause incompatibilities with other mods)", multiplayerSynced = true)
-        public Boolean fixTerrainGenDefault = false;
 
         @ConfigEntry(
                 name = "Cave Fix",

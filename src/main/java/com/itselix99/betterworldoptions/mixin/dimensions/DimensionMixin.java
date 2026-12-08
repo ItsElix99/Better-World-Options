@@ -9,7 +9,7 @@ import com.itselix99.betterworldoptions.interfaces.BWOBiome;
 import com.itselix99.betterworldoptions.interfaces.BWOWorld;
 import com.itselix99.betterworldoptions.interfaces.BWOProperties;
 import com.itselix99.betterworldoptions.api.worldtype.WorldType;
-import com.itselix99.betterworldoptions.world.worldtypes.AltOverworldChunkGenerator;
+import com.itselix99.betterworldoptions.world.worldtypes.BWOOverworldChunkGenerator;
 import com.llamalad7.mixinextras.injector.ModifyReturnValue;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
@@ -75,12 +75,8 @@ public class DimensionMixin {
         WorldType worldType = ((BWOWorld) this.world).bwo_getWorldType();
         Class<? extends ChunkSource> chunkGenerator;
 
-        if (worldType.getId().equals(BetterWorldOptions.NAMESPACE.id("default")) && Config.BWOConfig.world.fixTerrainGenDefault) {
-            return new AltOverworldChunkGenerator(this.world, this.world.getSeed());
-        } else {
-            chunkGenerator = worldType.getChunkGenerator(0);
-            return chunkGenerator.getDeclaredConstructor(World.class, long.class).newInstance(this.world, this.world.getSeed());
-        }
+        chunkGenerator = worldType.getChunkGenerator(0);
+        return chunkGenerator.getDeclaredConstructor(World.class, long.class).newInstance(this.world, this.world.getSeed());
     }
 
     @ModifyReturnValue(method = "isValidSpawnPoint", at = @At("RETURN"))

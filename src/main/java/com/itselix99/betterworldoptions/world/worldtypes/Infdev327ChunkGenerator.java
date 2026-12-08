@@ -1,10 +1,13 @@
 package com.itselix99.betterworldoptions.world.worldtypes;
 
+import com.itselix99.betterworldoptions.BetterWorldOptions;
 import com.itselix99.betterworldoptions.api.chunk.OldChunkGenerator;
 import com.itselix99.betterworldoptions.util.noise.BWOOctavePerlinNoiseSampler;
 import net.minecraft.block.Block;
 import net.minecraft.world.World;
 import net.minecraft.world.gen.feature.Feature;
+import net.modificationstation.stationapi.api.util.math.MathHelper;
+import net.modificationstation.stationapi.impl.world.chunk.FlattenedChunk;
 
 public class Infdev327ChunkGenerator extends OldChunkGenerator {
     public Infdev327ChunkGenerator(World world, long seed) {
@@ -22,18 +25,20 @@ public class Infdev327ChunkGenerator extends OldChunkGenerator {
         }
     }
 
-    public void buildTerrain(int chunkX, int chunkZ, byte[] blocks, double[] temperatures) {
+    public void buildTerrain(FlattenedChunk chunk, int chunkX, int chunkZ, byte[] blocks, double[] temperatures) {
         int[] farlandsChunks = this.getFarlandsChunksOrDefault(chunkX, chunkZ, 784426);
         chunkX = farlandsChunks[0];
         chunkZ = farlandsChunks[1];
 
-        int var5 = 32;
+        int dz = MathHelper.ceilLog2(this.world.getHeight());
+        int var5 = (1 << (dz - 3)) * 2;
         int var6 = 4;
-        int var7 = this.worldType.getSeaLevel();
+        int var7 = this.getSeaLevel(this.worldType.getSeaLevel());
         int var8 = var6 + 1;
         int var9 = var5 + 1;
         int var10 = var6 + 1;
         this.heightMap = this.generateHeightMap(this.heightMap, chunkX * var6, 0, chunkZ * var6, var8, var9, var10);
+        this.stapiFixNoiseValues(var5);
 
         int[] surfaceHeights = new int[256];
         for (int var11 = 0; var11 < var6; ++var11) {
@@ -61,19 +66,21 @@ public class Infdev327ChunkGenerator extends OldChunkGenerator {
 
                         for (int var43 = 0; var43 < 4; ++var43) {
                             int var44 = var43 + var11 * 4 << this.shiftX | var12 * 4 << this.shiftZ | var13 * 4 + var32;
-                            int var45 = this.world.getHeight();
+                            int var45 = 1 << dz;
                             double var46 = 0.25D;
                             double var48 = var35;
                             double var50 = (var37 - var35) * var46;
 
                             for (int var52 = 0; var52 < 4; ++var52) {
+                                float falloff = this.getFiniteWorldFalloff(chunkX, chunkZ, var43, var52, var11, var12);
                                 double temperature = temperatures[(var11 * 4 + var43) * 16 + var12 * 4 + var52];
+
                                 int var53 = 0;
                                 if (var13 * 4 + var32 < var7) {
                                     var53 = this.getWaterBlock(temperature, var13 * 4 + var32, false);
                                 }
 
-                                if (var48 > 0.0D) {
+                                if (var48 > falloff) {
                                     var53 = Block.STONE.id;
 
                                     int y = var13 * 4 + var32;
@@ -83,7 +90,7 @@ public class Infdev327ChunkGenerator extends OldChunkGenerator {
                                     surfaceHeights[x + z * 16] = y;
                                 }
 
-                                blocks[var44] = (byte) var53;
+                                this.setBlock(chunk, var11 * 4 + var43, var13 * 4 + var32, var12 * 4 + var52, blocks, var44, var53);
                                 var44 += var45;
                                 var48 += var50;
                             }
@@ -104,15 +111,37 @@ public class Infdev327ChunkGenerator extends OldChunkGenerator {
         this.setSurfaceHeightForStructures(chunkX, chunkZ, surfaceHeights);
     }
 
-    protected int[] generateBeachesAndErosion(int chunkX, int chunkZ, int x, int z, double scale) {
+    protected void stapiFixNoiseValues(int vertical) {
+        if (!BetterWorldOptions.useBlockStates) {
+            int height = vertical + 1;
+            int length = height * 25;
+            int bottom = this.world.getBottomY() >> 2;
+
+            if (this.densityCache == null || this.densityCache.length != length) {
+                this.densityCache = new double[this.heightMap.length];
+            }
+
+            System.arraycopy(this.heightMap, 0, this.densityCache, 0, this.heightMap.length);
+
+            for (int i = 0; i < length; i++) {
+                int y = (i % height) + bottom;
+                y = MathHelper.clamp(y, 0, vertical);
+                int zx = i / height;
+                int index = zx * height + y;
+                this.heightMap[i] = this.densityCache[index];
+            }
+        }
+    }
+
+    protected int[] generateBeachesAndErosion(int chunkX, int chunkZ, int x, int z, double noiseScale) {
         if (this.oldFeatures) {
             return new int[]{0, 0, 1};
         } else {
             double worldX = (chunkX << 4) + x;
             double worldZ = (chunkZ << 4) + z;
-            int sandBeach = this.perlinNoise2.sampleInverse(worldX * scale, worldZ * scale, 0.0D) + this.random.nextDouble() * 0.2D > 0.0D ? 1 : 0;
-            int gravelBeach = this.perlinNoise2.sampleInverse(worldZ * scale, 109.0134D, worldX * scale) + this.random.nextDouble() * 0.2D > 3.0D ? 1 : 0;
-            int erosion = (int) (this.perlinNoise3.sampleInverse(worldX * scale * 2.0D, worldZ * scale * 2.0D) / 3.0D + 3.0D + this.random.nextDouble() * 0.25D);
+            int sandBeach = this.perlinNoise2.sampleInverse(worldX * noiseScale, worldZ * noiseScale, 0.0D) + this.random.nextDouble() * 0.2D > 0.0D ? 1 : 0;
+            int gravelBeach = this.perlinNoise2.sampleInverse(worldZ * noiseScale, 109.0134D, worldX * noiseScale) + this.random.nextDouble() * 0.2D > 3.0D ? 1 : 0;
+            int erosion = (int) (this.perlinNoise3.sampleInverse(worldX * noiseScale * 2.0D, worldZ * noiseScale * 2.0D) / 3.0D + 3.0D + this.random.nextDouble() * 0.25D);
 
             return new int[]{sandBeach, gravelBeach, erosion};
         }

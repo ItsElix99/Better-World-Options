@@ -1,26 +1,16 @@
 package com.itselix99.betterworldoptions.world.carver;
 
+import com.itselix99.betterworldoptions.api.chunk.BWOChunkGenerator;
 import net.minecraft.block.Block;
 import net.minecraft.util.math.MathHelper;
 import net.minecraft.world.World;
-import net.minecraft.world.gen.Generator;
-import net.modificationstation.stationapi.impl.world.CaveGenBaseImpl;
 
 import java.util.Random;
 
-public class AdvUpdCaveWorldCarver extends Generator implements CaveGenBaseImpl {
-	private World world;
-
-	public void stationapi_setWorld(World world) {
-		this.world = world;
-	}
-
-	public World stationapi_getWorld() {
-		if (this.world == null) {
-			throw new RuntimeException("stationapi_world is null, use CaveGenBaseImpl.stationapi_setWorld in your custom ChunkSource constructor to fix.");
-		}
-		return this.world;
-	}
+public class AdvUpdCaveWorldCarver extends BWOCaveWorldCarver {
+	public AdvUpdCaveWorldCarver(BWOChunkGenerator chunkGenerator, World world) {
+        super(chunkGenerator, world);
+    }
 
 	protected void place(long seed, int chunkX, int chunkZ, byte[] blocks, double x, double y, double z) {
 		this.placeTunnels(seed, chunkX, chunkZ, blocks, x, y, z, 1.0F + this.random.nextFloat() * 6.0F, 0.0F, 0.0F, -1, -1, 0.5D);
@@ -95,12 +85,12 @@ public class AdvUpdCaveWorldCarver extends Generator implements CaveGenBaseImpl 
 						var36 = 16;
 					}
 
-					if(var56 < Math.max(this.world.getBottomY() + 1, 1)) {
-						var56 = Math.max(this.world.getBottomY() + 1, 1);
+					if(var56 < this.world.getBottomY() + 1) {
+						var56 = this.world.getBottomY() + 1;
 					}
 
-					if(var38 > Math.min(this.world.getTopY() - 8, 120)) {
-						var38 = Math.min(this.world.getTopY() - 8, 120);
+					if(var38 > this.world.getTopY() - 8) {
+						var38 = this.world.getTopY() - 8;
 					}
 
 					if(var57 < 0) {
@@ -118,9 +108,10 @@ public class AdvUpdCaveWorldCarver extends Generator implements CaveGenBaseImpl 
 					for(var42 = var55; !var58 && var42 < var36; ++var42) {
 						for(int var43 = var57; !var58 && var43 < var40; ++var43) {
 							for(int var44 = var38 + 1; !var58 && var44 >= var56 - 1; --var44) {
-								var45 = (var42 * 16 + var43) * this.world.getHeight() + var44;
+								var45 = ((var42 * 16 + var43) * net.modificationstation.stationapi.api.util.math.MathHelper.smallestEncompassingPowerOfTwo(this.world.getHeight()) + var44) - this.world.getBottomY();
 								if(var44 >= this.world.getBottomY() && var44 < this.world.getTopY()) {
-									if(blocks[var45] == Block.FLOWING_WATER.id || blocks[var45] == Block.WATER.id) {
+									int blockId = this.chunkGenerator.getBlockId(this.chunk, var42, var44, var43, blocks, var45);
+									if(blockId == Block.FLOWING_WATER.id || blockId == Block.WATER.id) {
 										var58 = true;
 									}
 
@@ -138,24 +129,24 @@ public class AdvUpdCaveWorldCarver extends Generator implements CaveGenBaseImpl 
 
 							for(var45 = var57; var45 < var40; ++var45) {
 								double var46 = ((double)(var45 + chunkZ * 16) + 0.5D - z) / var29;
-								int var48 = (var42 * 16 + var45) * this.world.getHeight() + var38;
+								int var48 = ((var42 * 16 + var45) * net.modificationstation.stationapi.api.util.math.MathHelper.smallestEncompassingPowerOfTwo(this.world.getHeight()) + var38) - this.world.getBottomY();
 								boolean var49 = false;
 								if(var59 * var59 + var46 * var46 < 1.0D) {
 									for(int var50 = var38 - 1; var50 >= var56; --var50) {
 										double var51 = ((double)var50 + 0.5D - y) / var31;
 										if(var51 > -0.7D && var59 * var59 + var51 * var51 + var46 * var46 < 1.0D) {
-											byte var53 = blocks[var48];
+											int var53 = this.chunkGenerator.getBlockId(this.chunk, var42, var50, var45, blocks, var48);
 											if(var53 == Block.GRASS_BLOCK.id) {
 												var49 = true;
 											}
 
 											if(var53 == Block.STONE.id || var53 == Block.DIRT.id || var53 == Block.GRASS_BLOCK.id) {
 												if(var50 < this.world.getBottomY() + 10) {
-													blocks[var48] = (byte)Block.FLOWING_LAVA.id;
+													this.chunkGenerator.setBlock(this.chunk, var42, var50, var45, blocks, var48, Block.FLOWING_LAVA.id);
 												} else {
-													blocks[var48] = 0;
-													if(var49 && blocks[var48 - 1] == Block.DIRT.id) {
-														blocks[var48 - 1] = this.world.method_1781().getBiome(var42 + chunkX * 16, var45 + chunkZ * 16).topBlockId;
+													this.chunkGenerator.setBlock(this.chunk, var42, var50, var45, blocks, var48, 0);
+													if(var49 && this.chunkGenerator.getBlockId(this.chunk, var42, var50 - 1, var45, blocks, var48 - 1) == Block.DIRT.id) {
+														this.chunkGenerator.setBlock(this.chunk, var42, var50 - 1, var45, blocks, var48 - 1, this.world.method_1781().getBiome(var42 + chunkX * 16, var45 + chunkZ * 16).topBlockId);
 													}
 												}
 											}
@@ -185,7 +176,7 @@ public class AdvUpdCaveWorldCarver extends Generator implements CaveGenBaseImpl 
 
 		for(int var8 = 0; var8 < var7; ++var8) {
 			double var9 = startChunkX * 16 + this.random.nextInt(16);
-			double var11 = this.random.nextInt(this.random.nextInt(world.getTopY() - 8) + 8);
+			double var11 = this.random.nextInt(this.world.getBottomY(), this.random.nextInt(world.getTopY() - 8) + 8);
 			double var13 = startChunkZ * 16 + this.random.nextInt(16);
 			int var15 = 1;
 			if(this.random.nextInt(4) == 0) {

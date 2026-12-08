@@ -1,12 +1,14 @@
 package com.itselix99.betterworldoptions.world.worldtypes;
 
+import com.itselix99.betterworldoptions.BetterWorldOptions;
 import com.itselix99.betterworldoptions.api.chunk.BWOChunkGenerator;
 import com.itselix99.betterworldoptions.config.Config;
 import com.itselix99.betterworldoptions.util.noise.BWOOctavePerlinNoiseSampler;
 import net.minecraft.block.Block;
 import net.minecraft.world.World;
 import net.minecraft.world.biome.Biome;
-import net.minecraft.world.chunk.ChunkSource;
+import net.modificationstation.stationapi.api.util.math.MathHelper;
+import net.modificationstation.stationapi.impl.world.chunk.FlattenedChunk;
 
 public class SkylandsChunkGenerator extends BWOChunkGenerator {
     public SkylandsChunkGenerator(World world, long seed) {
@@ -25,18 +27,19 @@ public class SkylandsChunkGenerator extends BWOChunkGenerator {
         }
     }
 
-    public void buildTerrain(int chunkX, int chunkZ, byte[] blocks, double[] temperatures) {
+    public void buildTerrain(FlattenedChunk chunk, int chunkX, int chunkZ, byte[] blocks, double[] temperatures) {
         int[] farlandsChunks = this.getFarlandsChunksOrDefault(chunkX, chunkZ, 784426);
         chunkX = farlandsChunks[0];
         chunkZ = farlandsChunks[1];
 
+        int dz = MathHelper.ceilLog2(this.world.getHeight());
         int var5 = 32;
         int var6 = 2;
-        int var7 = this.worldType.getSeaLevel();
         int var8 = var6 + 1;
         int var9 = var5 + 1;
         int var10 = var6 + 1;
         this.heightMap = this.generateHeightMap(this.heightMap, chunkX * var6, 0, chunkZ * var6, var8, var9, var10);
+        this.stapiFixNoiseValues(var5);
 
         int[] surfaceHeights = new int[256];
         for (int var11 = 0; var11 < var6; ++var11) {
@@ -64,7 +67,7 @@ public class SkylandsChunkGenerator extends BWOChunkGenerator {
 
                         for (int var43 = 0; var43 < 8; ++var43) {
                             int var44 = var43 + var11 * 8 << this.shiftX | var12 * 8 << this.shiftZ | var13 * 4 + var32;
-                            int var45 = this.world.getHeight();
+                            int var45 = 1 << dz;
                             double var46 = 0.125D;
                             double var48 = var35;
                             double var50 = (var37 - var35) * var46;
@@ -81,7 +84,7 @@ public class SkylandsChunkGenerator extends BWOChunkGenerator {
                                     surfaceHeights[x + z * 16] = y;
                                 }
 
-                                blocks[var44] = (byte) var53;
+                                this.setBlock(chunk, var11 * 8 + var43, var13 * 4 + var32, var12 * 8 + var52, blocks, var44, var53);
                                 var44 += var45;
                                 var48 += var50;
                             }
@@ -102,45 +105,44 @@ public class SkylandsChunkGenerator extends BWOChunkGenerator {
         this.setSurfaceHeightForStructures(chunkX, chunkZ, surfaceHeights);
     }
 
-    public void buildSurfaces(int chunkX, int chunkZ, byte[] blocks, Biome[] biomes) {
-        double var5 = 0.03125D;
+    public void buildSurfaces(FlattenedChunk chunk, int chunkX, int chunkZ, byte[] blocks, Biome[] biomes) {
+        double noiseScale = 0.03125D;
 
-        this.initBuffers(chunkX, chunkZ, var5);
+        this.initBuffers(chunkX, chunkZ, noiseScale);
 
-        for (int var7 = 0; var7 < 16; ++var7) {
-            for (int var8 = 0; var8 < 16; ++var8) {
-                Biome var9 = this.getBiome(biomes, var7, var8);
-                int[] beachesAndErosion = this.generateBeachesAndErosion(chunkX, chunkZ, var7, var8, var5);
-                int var10 = beachesAndErosion[2];
-                int var11 = -1;
-                int[] topAndSoilBlock = this.getTopAndSoilBlock(var9);
-                int var12 = topAndSoilBlock[0];
-                int var13 = topAndSoilBlock[1];
+        for (int x = 0; x < 16; ++x) {
+            for (int z = 0; z < 16; ++z) {
+                Biome biome = this.getBiome(biomes, x, z);
+                int[] beachesAndErosion = this.generateBeachesAndErosion(chunkX, chunkZ, x, z, noiseScale);
+                int erosion = beachesAndErosion[2];
+                int remainingSoilDepth = -1;
+                int[] topAndSoilBlock = this.getTopAndSoilBlock(biome);
+                int topBlock = topAndSoilBlock[0];
+                int soilBlock = topAndSoilBlock[1];
 
-                for (int var14 = this.world.getTopY() - 1; var14 >= this.world.getBottomY(); --var14) {
-                    int var15 = this.getBlocksIndex(var7, var8, var14);
-                    byte var16 = blocks[var15];
-                    if (var16 == 0) {
-                        var11 = -1;
-                    } else if (var16 == Block.STONE.id) {
-                        if (var11 == -1) {
-                            if (var10 <= 0) {
-                                var12 = 0;
-                                var13 = Block.STONE.id;
+                for (int y = this.world.getTopY() - 1; y >= this.world.getBottomY(); --y) {
+                    int index = this.getBlocksIndex(x, z, y);
+                    if (this.getBlockId(chunk, x, y, z, blocks, index) == 0) {
+                        remainingSoilDepth = -1;
+                    } else if (this.getBlockId(chunk, x, y, z, blocks, index) == Block.STONE.id) {
+                        if (remainingSoilDepth == -1) {
+                            if (erosion <= 0) {
+                                topBlock = 0;
+                                soilBlock = Block.STONE.id;
                             }
 
-                            var11 = var10;
-                            if (var14 >= 0) {
-                                blocks[var15] = (byte) var12;
+                            remainingSoilDepth = erosion;
+                            if (y >= 0) {
+                                this.setBlock(chunk, x, y, z, blocks, index, topBlock);
                             } else {
-                                blocks[var15] = (byte) var13;
+                                this.setBlock(chunk, x, y, z, blocks, index, soilBlock);
                             }
-                        } else if (var11 > 0) {
-                            --var11;
-                            blocks[var15] = (byte) var13;
-                            int[] sandstone = this.generateSandstone(var11, var13);
-                            var11 = sandstone[0];
-                            var13 = sandstone[1];
+                        } else if (remainingSoilDepth > 0) {
+                            --remainingSoilDepth;
+                            this.setBlock(chunk, x, y, z, blocks, index, soilBlock);
+                            int[] sandstone = this.generateSandstone(remainingSoilDepth, soilBlock);
+                            remainingSoilDepth = sandstone[0];
+                            soilBlock = sandstone[1];
                         }
                     }
                 }
@@ -149,13 +151,35 @@ public class SkylandsChunkGenerator extends BWOChunkGenerator {
 
     }
 
-    protected void initBuffers(int chunkX, int chunkZ, double scale) {
-        if (!Config.BWOConfig.world.beachFix) {
-            this.depthBuffer = this.perlinNoise3.generateNoise(this.depthBuffer, chunkX * 16, chunkZ * 16, 0.0D, 16, 16, 1, scale * 2.0D, scale * 2.0D, scale * 2.0D);
+    protected void stapiFixNoiseValues(int vertical) {
+        if (!BetterWorldOptions.useBlockStates) {
+            int height = vertical + 1;
+            int length = height * 9;
+            int bottom = this.world.getBottomY() >> 2;
+
+            if (this.densityCache == null || this.densityCache.length != length) {
+                this.densityCache = new double[this.heightMap.length];
+            }
+
+            System.arraycopy(this.heightMap, 0, this.densityCache, 0, this.heightMap.length);
+
+            for (int i = 0; i < length; i++) {
+                int y = (i % height) + bottom;
+                y = MathHelper.clamp(y, 0, vertical);
+                int zx = i / height;
+                int index = zx * height + y;
+                this.heightMap[i] = this.densityCache[index];
+            }
         }
     }
 
-    protected int[] generateBeachesAndErosion(int chunkX, int chunkZ, int x, int z, double scale) {
+    protected void initBuffers(int chunkX, int chunkZ, double noiseScale) {
+        if (!Config.BWOConfig.world.beachFix) {
+            this.depthBuffer = this.perlinNoise3.generateNoise(this.depthBuffer, chunkX * 16, chunkZ * 16, 0.0D, 16, 16, 1, noiseScale * 2.0D, noiseScale * 2.0D, noiseScale * 2.0D);
+        }
+    }
+
+    protected int[] generateBeachesAndErosion(int chunkX, int chunkZ, int x, int z, double noiseScale) {
         int erosion;
 
         if (!Config.BWOConfig.world.beachFix) {
@@ -163,7 +187,7 @@ public class SkylandsChunkGenerator extends BWOChunkGenerator {
         } else {
             double worldX = (chunkX << 4) + x;
             double worldZ = (chunkZ << 4) + z;
-            erosion = (int)(this.perlinNoise3.sample(worldX * scale * 2.0D, worldZ * scale * 2.0D) / 3.0D + 3.0D + this.random.nextDouble() * 0.25D);
+            erosion = (int)(this.perlinNoise3.sample(worldX * noiseScale * 2.0D, worldZ * noiseScale * 2.0D) / 3.0D + 3.0D + this.random.nextDouble() * 0.25D);
         }
 
         return new int[]{0, 0, erosion};
@@ -268,9 +292,5 @@ public class SkylandsChunkGenerator extends BWOChunkGenerator {
         }
 
         return heightMap;
-    }
-
-    public void decorate(ChunkSource source, int x, int z) {
-        super.decorate(source, x, z);
     }
 }

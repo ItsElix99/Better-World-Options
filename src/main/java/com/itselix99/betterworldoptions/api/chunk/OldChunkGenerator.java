@@ -10,6 +10,8 @@ import net.minecraft.world.biome.Biome;
 import net.minecraft.world.chunk.ChunkSource;
 import net.minecraft.world.gen.feature.Feature;
 import net.minecraft.world.gen.feature.PlantPatchFeature;
+import net.modificationstation.stationapi.api.util.math.MathHelper;
+import net.modificationstation.stationapi.impl.world.chunk.FlattenedChunk;
 import net.modificationstation.stationapi.impl.worldgen.WorldDecoratorImpl;
 
 public class OldChunkGenerator extends BWOChunkGenerator {
@@ -17,7 +19,7 @@ public class OldChunkGenerator extends BWOChunkGenerator {
         super(world, seed);
     }
 
-    protected void initBuffers(int chunkX, int chunkZ, double scale) {
+    protected void initBuffers(int chunkX, int chunkZ, double noiseScale) {
     }
 
     protected Biome getBiome(Biome[] biomes, int x, int z) {
@@ -39,18 +41,18 @@ public class OldChunkGenerator extends BWOChunkGenerator {
         return new int[]{topBlock, soilBlock};
     }
 
-    protected int[] generateBeachesAndErosion(int chunkX, int chunkZ, int x, int z, double scale) {
+    protected int[] generateBeachesAndErosion(int chunkX, int chunkZ, int x, int z, double noiseScale) {
         double worldX = (chunkX << 4) + x;
         double worldZ = (chunkZ << 4) + z;
-        int sandBeach = this.perlinNoise2.sample(worldX * scale, worldZ * scale, 0.0D) + this.random.nextDouble() * 0.2D > 0.0D ? 1 : 0;
-        int gravelBeach = this.perlinNoise2.sample(worldZ * scale, 109.0134D, worldX * scale) + this.random.nextDouble() * 0.2D > 3.0D ? 1 : 0;
-        int erosion = (int)(this.perlinNoise3.sample(worldX * scale * 2.0D, worldZ * scale * 2.0D) / 3.0D + 3.0D + this.random.nextDouble() * 0.25D);
+        int sandBeach = this.perlinNoise2.sample(worldX * noiseScale, worldZ * noiseScale, 0.0D) + this.random.nextDouble() * 0.2D > 0.0D ? 1 : 0;
+        int gravelBeach = this.perlinNoise2.sample(worldZ * noiseScale, 109.0134D, worldX * noiseScale) + this.random.nextDouble() * 0.2D > 3.0D ? 1 : 0;
+        int erosion = (int)(this.perlinNoise3.sample(worldX * noiseScale * 2.0D, worldZ * noiseScale * 2.0D) / 3.0D + 3.0D + this.random.nextDouble() * 0.25D);
 
         return new int[]{sandBeach, gravelBeach, erosion};
     }
 
     protected int getBlocksIndex(int x, int z, int y) {
-        return (x * 16 + z) * this.world.getHeight() + y;
+        return ((x * 16 + z) * MathHelper.smallestEncompassingPowerOfTwo(this.world.getHeight()) + y) - this.world.getBottomY();
     }
 
     protected boolean generateBedrock(int y) {
@@ -59,29 +61,29 @@ public class OldChunkGenerator extends BWOChunkGenerator {
 
     protected int getWaterBlock(double temperature, int y, boolean buildSurfaces) {
         double temp = this.theme.isCold() ? 1.1D : 0.5D;
-        if ((temperature < temp && !this.oldFeatures || this.theme.isCold()) && y == this.worldType.getSeaLevel() - 1) {
+        if ((temperature < temp && !this.oldFeatures || this.theme.isCold()) && y == this.getSeaLevel(this.worldType.getSeaLevel() - 1)) {
             return this.theme.getSurfaceLiquidBlock();
         } else {
             return this.theme.getLiquidBlock();
         }
     }
 
-    protected int[] generateSandstone(int remainingSurfaceDepth, int soilBlock) {
+    protected int[] generateSandstone(int remainingSoilDepth, int soilBlock) {
         if (!this.oldFeatures) {
-            return super.generateSandstone(remainingSurfaceDepth, soilBlock);
+            return super.generateSandstone(remainingSoilDepth, soilBlock);
         }
 
-        return new int[]{remainingSurfaceDepth, soilBlock};
+        return new int[]{remainingSoilDepth, soilBlock};
     }
 
-    protected void generateCaves(int chunkX, int chunkZ, byte[] blocks) {
+    protected void generateCaves(FlattenedChunk chunk, int chunkX, int chunkZ, byte[] blocks) {
         if (!this.oldFeatures) {
-            this.cave.place(this, this.world, chunkX, chunkZ, blocks);
+            this.cave.place(this, this.world, chunk, chunkX, chunkZ, blocks);
         }
 
         if (Config.BWOConfig.world.ravineGeneration) {
             if (!this.oldFeatures || Config.BWOConfig.world.ravineGenWithOldFeatures) {
-                this.ravine.place(this, this.world, chunkX, chunkZ, blocks);
+                this.ravine.place(this, this.world, chunk, chunkX, chunkZ, blocks);
             }
         }
     }
@@ -118,28 +120,28 @@ public class OldChunkGenerator extends BWOChunkGenerator {
 
         for(int var6 = 0; var6 < 20; ++var6) {
             int var7 = var4 + this.random.nextInt(16);
-            int var8 = this.random.nextInt(128);
+            int var8 = this.random.nextInt(this.world.getBottomY(), 128);
             int var9 = var5 + this.random.nextInt(16);
             (new OldOreFeature(Block.COAL_ORE.id)).generate(this.world, this.random, var7, var8, var9);
         }
 
         for(int var10 = 0; var10 < 10; ++var10) {
             int var11 = var4 + this.random.nextInt(16);
-            int var12 = this.random.nextInt(64);
+            int var12 = this.random.nextInt(this.world.getBottomY(), 64);
             int var13 = var5 + this.random.nextInt(16);
             (new OldOreFeature(Block.IRON_ORE.id)).generate(this.world, this.random, var11, var12, var13);
         }
 
         if(this.random.nextInt(2) == 0) {
             int var14 = var4 + this.random.nextInt(16);
-            int var15 = this.random.nextInt(32);
+            int var15 = this.random.nextInt(this.world.getBottomY(), 32);
             int var16 = var5 + this.random.nextInt(16);
             (new OldOreFeature(Block.GOLD_ORE.id)).generate(this.world, this.random, var14, var15, var16);
         }
 
         if(this.random.nextInt(8) == 0) {
             int var17 = var4 + this.random.nextInt(16);
-            int var18 = this.random.nextInt(16);
+            int var18 = this.random.nextInt(this.world.getBottomY(), 16);
             int var19 = var5 + this.random.nextInt(16);
             (new OldOreFeature(Block.DIAMOND_ORE.id)).generate(this.world, this.random, var17, var18, var19);
         }

@@ -1,14 +1,8 @@
 package com.itselix99.betterworldoptions.mixin.chunk;
 
-import com.itselix99.betterworldoptions.api.chunk.BWOChunkGenerator;
-import com.itselix99.betterworldoptions.api.options.OptionType;
-import com.itselix99.betterworldoptions.api.structure.Structure;
-import com.itselix99.betterworldoptions.api.theme.Theme;
 import com.itselix99.betterworldoptions.config.Config;
 import com.itselix99.betterworldoptions.interfaces.BWONoise;
-import com.itselix99.betterworldoptions.interfaces.BWOProperties;
-import com.itselix99.betterworldoptions.world.carver.RavineWorldCarver;
-import com.itselix99.betterworldoptions.world.chunk.BWOLimitChunk;
+import com.itselix99.betterworldoptions.world.BWOOverworldChunkGeneratorImpl;
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import com.llamalad7.mixinextras.injector.ModifyReturnValue;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
@@ -23,11 +17,9 @@ import net.minecraft.world.World;
 import net.minecraft.world.biome.Biome;
 import net.minecraft.world.chunk.Chunk;
 import net.minecraft.world.chunk.ChunkSource;
-import net.minecraft.world.gen.Generator;
 import net.minecraft.world.gen.chunk.OverworldChunkGenerator;
 import net.minecraft.world.gen.feature.LakeFeature;
 import net.minecraft.world.gen.feature.PlantPatchFeature;
-import net.modificationstation.stationapi.api.util.Identifier;
 import net.modificationstation.stationapi.api.util.math.MathHelper;
 import org.objectweb.asm.Opcodes;
 import org.spongepowered.asm.mixin.Mixin;
@@ -36,6 +28,7 @@ import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.*;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
+import org.spongepowered.asm.mixin.injection.invoke.arg.Args;
 
 import java.util.Random;
 
@@ -45,80 +38,25 @@ public class OverworldChunkGeneratorMixin {
     @Shadow private Random random;
     @Shadow private OctavePerlinNoiseSampler perlinNoise2;
     @Shadow private OctavePerlinNoiseSampler perlinNoise3;
-    @Unique private Generator ravine = new RavineWorldCarver();
-    @Unique private BWOProperties bwoProperties;
-    @Unique private Theme theme;
-    @Unique private boolean finiteWorld;
-    @Unique private String finiteWorldType;
-    @Unique private int width;
-    @Unique private int length;
-    @Unique private boolean farlands;
-    @Unique protected String farlandsShape;
-    @Unique protected int farlandsDistance;
+    @Unique private BWOOverworldChunkGeneratorImpl bwoOverworldChunkGenImpl;
 
     @Inject(method = "<init>", at = @At("TAIL"))
-    private void bwo_initBWOProperties(World world, long seed, CallbackInfo ci) {
-        this.bwoProperties = (BWOProperties) world.getProperties();
-        this.theme = Theme.getThemeById(Identifier.of(this.bwoProperties.bwo_getTheme()));
-        this.finiteWorld = this.bwoProperties.bwo_getOptionValue("FiniteWorld", OptionType.GENERAL_OPTION, false);
-        this.finiteWorldType = this.bwoProperties.bwo_getOptionValue("FiniteWorldType", OptionType.GENERAL_OPTION, "");
-        this.width = this.bwoProperties.bwo_getOptionValue("Width", OptionType.GENERAL_OPTION, 0);
-        this.length = this.bwoProperties.bwo_getOptionValue("Length", OptionType.GENERAL_OPTION, 0);
-        this.farlands = this.bwoProperties.bwo_getOptionValue("Farlands", OptionType.GENERAL_OPTION, false);
-        this.farlandsShape = this.bwoProperties.bwo_getOptionValue("FarlandsShape", OptionType.GENERAL_OPTION, "");
-        this.farlandsDistance = this.bwoProperties.bwo_getOptionValue("FarlandsDistance", OptionType.GENERAL_OPTION, 0) / 2;
-
-        if (this.finiteWorldType.equals("MCPE")) {
-            BWOChunkGenerator.setSizeLimits(0, this.width, 0, this.length);
-        } else {
-            BWOChunkGenerator.setSizeLimits(-this.width / 2, this.width / 2, -this.length / 2, this.length / 2);
-        }
-    }
-
-    @ModifyVariable(
-            method = "buildTerrain",
-            at = @At("HEAD"),
-            ordinal = 0,
-            argsOnly = true
-    )
-    private int bwo_setFarlandsChunkX(int chunkX) {
-        if (this.farlands) {
-            if (this.farlandsShape.equals("Linear")) {
-                if (chunkX > this.farlandsDistance) chunkX += 784426;
-                if (chunkX < -this.farlandsDistance) chunkX -= 784426;
-            } else if (this.farlandsShape.equals("Square")) {
-                if (chunkX > this.farlandsDistance) chunkX += 784426;
-                if (chunkX < -this.farlandsDistance) chunkX -= 784426;
-            }
-        }
-
-        return chunkX;
-    }
-
-    @ModifyVariable(
-            method = "buildTerrain",
-            at = @At("HEAD"),
-            ordinal = 1,
-            argsOnly = true
-    )
-    private int bwo_setFarlandsChunkZ(int chunkZ) {
-        if (this.farlands) {
-            if (this.farlandsShape.equals("Square")) {
-                if (chunkZ > this.farlandsDistance) chunkZ += 784426;
-                if (chunkZ < -this.farlandsDistance) chunkZ -= 784426;
-            }
-        }
-
-        return chunkZ;
+    private void bwo_init(World world, long seed, CallbackInfo ci) {
+        this.bwoOverworldChunkGenImpl = new BWOOverworldChunkGeneratorImpl(world);
     }
 
     @ModifyConstant(method = "buildTerrain", constant = @Constant(doubleValue = 0.5D, ordinal = 0))
     private double bwo_changeTempInColdTheme(double constant) {
-        if (this.theme.isCold()) {
+        if (this.bwoOverworldChunkGenImpl.theme.isCold()) {
             return 1.1D;
         }
 
         return constant;
+    }
+
+    @ModifyConstant(method = "buildTerrain", constant = @Constant(doubleValue = 0.0D, ordinal = 0))
+    private double bwo_finiteWorldFalloff(double constant, @Local(ordinal = 0, argsOnly = true)int chunkX, @Local(ordinal = 1, argsOnly = true)int chunkZ, @Local(name = "var43")int var43, @Local(name = "var52")int var52, @Local(name = "var11")int var11, @Local(name = "var12")int var12) {
+        return this.bwoOverworldChunkGenImpl.getFiniteWorldFalloff(chunkX, chunkZ, var43, var52, var11, var12);
     }
 
     @WrapOperation(
@@ -131,7 +69,7 @@ public class OverworldChunkGeneratorMixin {
             )
     )
     private int bwo_placeSurfaceLiquidBlock(Block block, Operation<Integer> original) {
-        return this.theme.getSurfaceLiquidBlock();
+        return this.bwoOverworldChunkGenImpl.theme.getSurfaceLiquidBlock();
     }
 
     @WrapOperation(
@@ -144,7 +82,7 @@ public class OverworldChunkGeneratorMixin {
             )
     )
     private int bwo_placeLiquidBlock(Block block, Operation<Integer> original) {
-        return this.theme.getLiquidBlock();
+        return this.bwoOverworldChunkGenImpl.theme.getLiquidBlock();
     }
 
     @ModifyVariable(
@@ -229,8 +167,8 @@ public class OverworldChunkGeneratorMixin {
     )
     private int bwo_fixIceNearBeach(Block block, Operation<Integer> original, @Local(name = "var5")int var5, @Local(ordinal = 0)Biome var10, @Local(name = "var17")int var17) {
         if (Config.BWOConfig.world.beachFix) {
-            if ((this.theme.isCold() || var10.canSnow()) && var17 >= var5 - 1) {
-                return (byte) (this.theme.getSurfaceLiquidBlock());
+            if ((this.bwoOverworldChunkGenImpl.theme.isCold() || var10.canSnow()) && var17 >= var5 - 1) {
+                return (byte) (this.bwoOverworldChunkGenImpl.theme.getSurfaceLiquidBlock());
             } else {
                 return original.call(block);
             }
@@ -248,7 +186,7 @@ public class OverworldChunkGeneratorMixin {
             )
     )
     private byte bwo_placeThemeTopBlock(byte original) {
-        return (byte) this.theme.getTopBlock() != -1 ? (byte) (original == Block.GRASS_BLOCK.id ? this.theme.getTopBlock() : original) : original;
+        return (byte) this.bwoOverworldChunkGenImpl.theme.getTopBlock() != -1 ? (byte) (original == Block.GRASS_BLOCK.id ? this.bwoOverworldChunkGenImpl.theme.getTopBlock() : original) : original;
     }
 
     @ModifyExpressionValue(
@@ -260,7 +198,7 @@ public class OverworldChunkGeneratorMixin {
             )
     )
     private byte bwo_placeThemeSoilBlock(byte original) {
-        return (byte) this.theme.getSoilBlock() != -1 ? (byte) (original == Block.DIRT.id ? this.theme.getSoilBlock() : original) : original;
+        return (byte) this.bwoOverworldChunkGenImpl.theme.getSoilBlock() != -1 ? (byte) (original == Block.DIRT.id ? this.bwoOverworldChunkGenImpl.theme.getSoilBlock() : original) : original;
     }
 
     @WrapOperation(
@@ -273,7 +211,7 @@ public class OverworldChunkGeneratorMixin {
             )
     )
     private int bwo_placeBeachTopBlock(Block block, Operation<Integer> original) {
-        return (byte) (this.theme.getBeachTopBlock());
+        return (byte) (this.bwoOverworldChunkGenImpl.theme.getBeachTopBlock());
     }
 
     @WrapOperation(
@@ -286,7 +224,7 @@ public class OverworldChunkGeneratorMixin {
             )
     )
     private int bwo_placeBeachSoilBlock(Block block, Operation<Integer> original) {
-        return (byte) (this.theme.getBeachSoilBlock());
+        return (byte) (this.bwoOverworldChunkGenImpl.theme.getBeachSoilBlock());
     }
 
     @WrapOperation(
@@ -299,85 +237,20 @@ public class OverworldChunkGeneratorMixin {
             )
     )
     private int bwo_placeLiquidBlock2(Block block, Operation<Integer> original) {
-        return (byte) (this.theme.getLiquidBlock());
+        return (byte) (this.bwoOverworldChunkGenImpl.theme.getLiquidBlock());
     }
 
-    @Inject(
-            method = "buildSurfaces",
+    @ModifyArgs(
+            method = "getChunk",
             at = @At(
-                    value = "CONSTANT",
-                    args = "intValue=0",
-                    ordinal = 4
+                    value = "INVOKE",
+                    target = "Lnet/minecraft/world/gen/chunk/OverworldChunkGenerator;buildTerrain(II[B[Lnet/minecraft/world/biome/Biome;[D)V"
             )
     )
-    private void bwo_lceFiniteWorldLimit(int chunkX, int chunkZ, byte[] blocks, Biome[] biomes, CallbackInfo ci, @Local (name = "var8") int var8, @Local (name = "var9") int var9, @Local (name = "var10") Biome var10, @Local (name = "var17") int var17) {
-        if (this.finiteWorld && this.finiteWorldType.equals("LCE")) {
-            double x2 = (chunkX << 4) + var8;
-            double z2 = (chunkZ << 4) + var9;
-            int index = (var8 * 16 + var9) * this.world.getHeight() + var17;
-            double minX = -this.width / 2.0D;
-            double maxX = this.width / 2.0D - 1.0D;
-            double minZ = -this.length / 2.0D;
-            double maxZ = this.length / 2.0D - 1.0D;
-
-            boolean limit = (x2 == minX && z2 >= minZ && z2 <= maxZ) || (x2 == maxX && z2 >= minZ && z2 <= maxZ) || (z2 == minZ && x2 >= minX && x2 <= maxX) || (z2 == maxZ && x2 >= minX && x2 <= maxX);
-            if (var17 <= 55) {
-                if (limit) {
-                    if (var17 >= 53) {
-                        blocks[index] = var10.soilBlockId;
-                    } else {
-                        blocks[index] = (byte) Block.STONE.id;
-                    }
-                }
-            }
-        }
-    }
-
-
-    @ModifyConstant(
-            method = "buildSurfaces",
-            constant = @Constant(intValue = -1, ordinal = 0)
-    )
-    private int bwo_lceFiniteWorldLimit2(int constant, @Local (ordinal = 0, argsOnly = true) int chunkX, @Local (ordinal = 1, argsOnly = true) int chunkZ, @Local (name = "var8") int var8, @Local (name = "var9") int var9) {
-        if (this.finiteWorld && this.finiteWorldType.equals("LCE")) {
-            double x2 = (chunkX << 4) + var8;
-            double z2 = (chunkZ << 4) + var9;
-            double minX = -this.width / 2.0D;
-            double maxX = this.width / 2.0D - 1.0D;
-            double minZ = -this.length / 2.0D;
-            double maxZ = this.length / 2.0D - 1.0D;
-
-            boolean limit = (x2 == minX && z2 >= minZ && z2 <= maxZ) || (x2 == maxX && z2 >= minZ && z2 <= maxZ) || (z2 == minZ && x2 >= minX && x2 <= maxX) || (z2 == maxZ && x2 >= minX && x2 <= maxX);
-            if (limit) {
-                return -2;
-            }
-
-        }
-
-        return constant;
-    }
-
-    @ModifyConstant(
-            method = "buildSurfaces",
-            constant = @Constant(intValue = -1, ordinal = 1)
-    )
-    private int bwo_lceFiniteWorldLimit3(int constant, @Local (ordinal = 0, argsOnly = true) int chunkX, @Local (ordinal = 1, argsOnly = true) int chunkZ, @Local (name = "var8") int var8, @Local (name = "var9") int var9, @Local (name = "var17") int var17) {
-        if (this.finiteWorld && this.finiteWorldType.equals("LCE")) {
-            double x2 = (chunkX << 4) + var8;
-            double z2 = (chunkZ << 4) + var9;
-            double minX = -this.width / 2.0D;
-            double maxX = this.width / 2.0D - 1.0D;
-            double minZ = -this.length / 2.0D;
-            double maxZ = this.length / 2.0D - 1.0D;
-
-            boolean limit = (x2 == minX && z2 >= minZ && z2 <= maxZ) || (x2 == maxX && z2 >= minZ && z2 <= maxZ) || (z2 == minZ && x2 >= minX && x2 <= maxX) || (z2 == maxZ && x2 >= minX && x2 <= maxX);
-            if (limit && var17 <= 55) {
-                return -2;
-            }
-
-        }
-
-        return constant;
+    private void bwo_setFarlandsChunks(Args args) {
+        int[] farlandsChunks = this.bwoOverworldChunkGenImpl.getFarlandsChunksOrDefault(args.get(0), args.get(1), 784426);
+        args.set(0, farlandsChunks[0]);
+        args.set(1, farlandsChunks[1]);
     }
 
     @Inject(
@@ -391,161 +264,15 @@ public class OverworldChunkGeneratorMixin {
     )
     private void bwo_ravineAndStructuresGeneration(int chunkX, int chunkZ, CallbackInfoReturnable<Chunk> cir, @Local byte[] var3) {
         if (Config.BWOConfig.world.ravineGeneration) {
-            this.ravine.place(OverworldChunkGenerator.class.cast(this), this.world, chunkX, chunkZ, var3);
+            this.bwoOverworldChunkGenImpl.ravine.place(OverworldChunkGenerator.class.cast(this), this.world, chunkX, chunkZ, var3);
         }
 
-        for (Structure structure : Structure.getStructuresList()) {
-            if (structure.getStructureFeature() != null && this.bwoProperties.bwo_isGenerateStructure(structure.getId())) {
-                structure.getStructureFeature().place(OverworldChunkGenerator.class.cast(this), this.world, chunkX, chunkZ, var3);
-            }
-        }
+        this.bwoOverworldChunkGenImpl.buildStructures(OverworldChunkGenerator.class.cast(this), this.world, chunkX, chunkZ, var3);
     }
 
     @ModifyReturnValue(method = "getChunk", at = @At(value = "RETURN"))
     private Chunk bwo_finiteWorld(Chunk original, @Local(ordinal = 0, argsOnly = true) int chunkX,  @Local(ordinal = 1, argsOnly = true) int chunkZ, @Local (ordinal = 0) byte[] blocks) {
-        if (this.finiteWorld) {
-            int blockX = chunkX * 16;
-            int blockZ = chunkZ * 16;
-
-            int minX;
-            int maxX;
-            int minZ;
-            int maxZ;
-
-            if (this.finiteWorldType.equals("MCPE")) {
-                minX = 0;
-                maxX = this.width;
-                minZ = 0;
-                maxZ = this.length;
-            } else {
-                minX = -this.width / 2;
-                maxX = this.width / 2;
-                minZ = -this.length / 2;
-                maxZ = this.length / 2;
-            }
-
-            if (blockX < minX || blockX >= maxX || blockZ < minZ || blockZ >= maxZ) {
-                BWOLimitChunk bwoLimitChunk = new BWOLimitChunk(this.world, chunkX, chunkZ, this.finiteWorldType);
-                bwoLimitChunk.fromLegacy(blocks);
-                bwoLimitChunk.populateHeightMap();
-                return bwoLimitChunk;
-            }
-        }
-
-        return original;
-    }
-
-    @Inject(
-            method = "generateHeightMap",
-            at = @At(
-                    value = "CONSTANT",
-                    args = "intValue=2",
-                    ordinal = 1
-            )
-    )
-    private void bwo_getIslandOffset(double[] heightMap, int x, int y, int z, int sizeX, int sizeY, int sizeZ, CallbackInfoReturnable<double[]> cir, @Local(ordinal = 9) int var17, @Local(ordinal = 11) int var19, @Share("islandOffset") LocalDoubleRef islandOffset) {
-        double worldEdgeFactor = 1.0D;
-
-        int nx = (x + var17) * 4;
-        int nz = (z + var19) * 4;
-
-        double dx = Math.abs(nx);
-        double dz = Math.abs(nz);
-
-        int halfSizeX = this.width / 2;
-        int halfSizeZ = this.length / 2;
-
-        double limitX = halfSizeX + 18.0D;
-        double limitZ = halfSizeZ + 18.0D;
-
-        if (halfSizeX == 32) limitX += 12.0D;
-        if (halfSizeZ == 32) limitZ += 12.0D;
-
-        double falloff = 50.0D;
-
-        if (this.finiteWorldType.equals("LCE")) {
-            double edgeX = limitX - dx;
-            double edgeZ = limitZ - dz;
-
-            double factorX = edgeX / falloff;
-            double factorZ = edgeZ / falloff;
-
-            factorX = Math.max(0.0D, Math.min(1.0D, factorX));
-            factorZ = Math.max(0.0D, Math.min(1.0D, factorZ));
-
-            worldEdgeFactor = Math.min(factorX, factorZ);
-        } else if (this.finiteWorldType.equals("Island")) {
-            falloff = 100.0D;
-
-            double nxNorm = dx / limitX;
-            double nzNorm = dz / limitZ;
-
-            double radial = Math.sqrt(nxNorm * nxNorm + nzNorm * nzNorm);
-            double falloffRadial = falloff / (Math.sqrt(limitX * limitX + limitZ * limitZ));
-
-            double start = 1.0D - falloffRadial;
-
-            double t = (radial - start) / (1.0D - start);
-            t = Math.max(0.0D, Math.min(1.0D, t));
-
-            worldEdgeFactor = 1.0D - t;
-        }
-
-        islandOffset.set(-200.0D * (1.0D - worldEdgeFactor));
-    }
-
-    @ModifyVariable(
-            method = "generateHeightMap",
-            at = @At(value = "STORE"),
-            name = "var34",
-            ordinal = 1
-    )
-    private double bwo_applyIslandOffset(double original, @Share("islandOffset") LocalDoubleRef islandOffset) {
-        if (this.finiteWorld && !this.finiteWorldType.equals("MCPE")){
-            return original + islandOffset.get();
-        }
-
-        return original;
-    }
-
-    @ModifyVariable(
-            method = "generateHeightMap",
-            at = @At(value = "STORE"),
-            name = "var34",
-            ordinal = 2
-    )
-    private double bwo_applyIslandOffset2(double original, @Share("islandOffset") LocalDoubleRef islandOffset) {
-        if (this.finiteWorld && !this.finiteWorldType.equals("MCPE")){
-            return original + islandOffset.get();
-        }
-
-        return original;
-    }
-
-    @ModifyVariable(
-            method = "generateHeightMap",
-            at = @At(value = "STORE"),
-            ordinal = 10
-    )
-    private double bwo_applyIslandOffset3(double original, @Share("islandOffset") LocalDoubleRef islandOffset) {
-        if (this.finiteWorld && !this.finiteWorldType.equals("MCPE")){
-            return original + islandOffset.get();
-        }
-
-        return original;
-    }
-
-    @ModifyVariable(
-            method = "generateHeightMap",
-            at = @At(value = "STORE"),
-            ordinal = 11
-    )
-    private double bwo_applyIslandOffset4(double original, @Share("islandOffset") LocalDoubleRef islandOffset) {
-        if (this.finiteWorld && !this.finiteWorldType.equals("MCPE")){
-            return original + islandOffset.get();
-        }
-
-        return original;
+        return this.bwoOverworldChunkGenImpl.getLimitChunkFiniteWorld(chunkX, chunkZ, blocks, this.bwoOverworldChunkGenImpl.finiteWorldType, original);
     }
 
     @Inject(
@@ -559,15 +286,8 @@ public class OverworldChunkGeneratorMixin {
                     )
     )
     private void bwo_generateStructures(ChunkSource source, int x, int z, CallbackInfo ci, @Share("largeStructure") LocalBooleanRef largeStructure) {
-        for (Structure structure : Structure.getStructuresList()) {
-            if (structure.getStructureFeature() != null && this.bwoProperties.bwo_isGenerateStructure(structure.getId())) {
-                boolean valid = structure.getStructureFeature().place(this.world, this.random, x, z);
-
-                if (structure.isLargeStructure()) {
-                    largeStructure.set(valid);
-                }
-            }
-        }
+        boolean isLargeStructure = this.bwoOverworldChunkGenImpl.placeStructures(this.world, this.random, x, z);
+        largeStructure.set(isLargeStructure);
     }
 
     @WrapOperation(
@@ -578,7 +298,7 @@ public class OverworldChunkGeneratorMixin {
                     ordinal = 0
             )
     )
-    private boolean bwo_cancelLakeGenerationWithVillage(LakeFeature instance, World world, Random random, int x, int y, int z, Operation<Boolean> original, @Share("largeStructure") LocalBooleanRef largeStructure) {
+    private boolean bwo_cancelLakeGenerationWithLargeStructures(LakeFeature instance, World world, Random random, int x, int y, int z, Operation<Boolean> original, @Share("largeStructure") LocalBooleanRef largeStructure) {
         if (!largeStructure.get()) {
             return original.call(instance, world, random, x, y, z);
         }
@@ -594,7 +314,7 @@ public class OverworldChunkGeneratorMixin {
                     ordinal = 1
             )
     )
-    private boolean bwo_cancelLakeGenerationWithVillage2(LakeFeature instance, World world, Random random, int x, int y, int z, Operation<Boolean> original, @Share("largeStructure") LocalBooleanRef largeStructure) {
+    private boolean bwo_cancelLakeGenerationWithLargeStructures2(LakeFeature instance, World world, Random random, int x, int y, int z, Operation<Boolean> original, @Share("largeStructure") LocalBooleanRef largeStructure) {
         if (!largeStructure.get()) {
             return original.call(instance, world, random, x, y, z);
         }
@@ -612,7 +332,7 @@ public class OverworldChunkGeneratorMixin {
             )
     )
     private int bwo_placeLiquidBlock3(Block block, Operation<Integer> original) {
-        return this.theme.getLiquidBlock();
+        return this.bwoOverworldChunkGenImpl.theme.getLiquidBlock();
     }
 
     @WrapOperation(
@@ -623,36 +343,54 @@ public class OverworldChunkGeneratorMixin {
                     ordinal = 0
             )
     )
-    private double bwo_captureForestNoise(OctavePerlinNoiseSampler instance, double x, double z, Operation<Double> original, @Share("var37") LocalDoubleRef var37) {
-        var37.set(((original.call(instance, x, z) / (double)8.0F + this.random.nextDouble() * (double)4.0F + (double)4.0F) / (double)3.0F));
-        return original.call(instance, x, z);
+    private double bwo_captureForestNoiseValue(OctavePerlinNoiseSampler instance, double x, double z, Operation<Double> original, @Share("forestNoiseValue") LocalDoubleRef forestNoiseValue) {
+        double value = original.call(instance, x, z);
+        forestNoiseValue.set(value);
+        return value;
+    }
+
+    @WrapOperation(
+            method = "decorate",
+            at = @At(
+                    value = "INVOKE",
+                    target = "Ljava/util/Random;nextDouble()D",
+                    ordinal = 0
+            )
+    )
+    private double bwo_captureForestNextDoubleValue(Random instance, Operation<Double> original, @Share("forestNextDoubleValue") LocalDoubleRef forestNextDoubleValue) {
+        double value = original.call(instance);
+        forestNextDoubleValue.set(value);
+        return value;
     }
 
     @ModifyConstant(
             method = "decorate",
             constant = @Constant(intValue = 0, ordinal = 10)
     )
-    private int bwo_moreTreesInWoodsTheme(int original, @Local(ordinal = 0) Biome var6, @Share("var37") LocalDoubleRef var37) {
-        if (this.theme.isDenseWoods()) {
-            int var38 = (int) (var37.get());
+    private int bwo_themeDenseWoods(int original, @Local(ordinal = 0) Biome var6, @Share("forestNoiseValue") LocalDoubleRef forestNoiseValue, @Share("forestNextDoubleValue") LocalDoubleRef forestNextDoubleValue) {
+        if (this.bwoOverworldChunkGenImpl.theme.isDenseWoods()) {
+            int treeCount = (int)((forestNoiseValue.get() / 8.0D + forestNextDoubleValue.get() * 4.0D + 4.0D) / 3.0D);
+
             if (var6 == Biome.DESERT || var6 == Biome.TUNDRA || var6 == Biome.PLAINS) {
-                return 20 + (var38 + 5);
-            } else if (var6 == Biome.SWAMPLAND || var6 == Biome.SHRUBLAND || var6 == Biome.SAVANNA) {
-                return var38 + 5;
+                return 20 + (treeCount + 5);
+            } else if (var6 != Biome.FOREST || var6 != Biome.RAINFOREST || var6 != Biome.SEASONAL_FOREST || var6 != Biome.TAIGA) {
+                return treeCount + 5;
             }
         }
 
         return original;
     }
 
-    @ModifyConstant(method = "decorate", constant = @Constant(intValue = 0, ordinal = 12))
-    private int bwo_moreDandelionInParadiseTheme(int constant) {
-        return this.theme.isFloweryLand() ? 24 : constant;
-    }
-
-    @Inject(method = "decorate", at = @At("TAIL"))
-    private void bwo_moreRoseInParadiseTheme(ChunkSource source, int x, int z, CallbackInfo ci, @Local Biome var6, @Local(ordinal = 2) int var4, @Local(ordinal = 3) int var5) {
-        if (this.theme.isFloweryLand()) {
+    @Inject(
+            method = "decorate",
+            at = @At(
+                    value = "CONSTANT",
+                    args = "intValue=0",
+                    ordinal = 12
+            )
+    )
+    private void bwo_dandelionGenThemeFloweryLand(ChunkSource source, int x, int z, CallbackInfo ci, @Local Biome var6, @Local(ordinal = 2) int var4, @Local(ordinal = 3) int var5) {
+        if (this.bwoOverworldChunkGenImpl.theme.isFloweryLand()) {
             byte var62 = 24;
             if (var6 == Biome.FOREST) {
                 var62 += 2;
@@ -672,18 +410,71 @@ public class OverworldChunkGeneratorMixin {
 
             for (int var120 = 0; var120 < var62; var120++) {
                 int var79 = var4 + this.random.nextInt(16) + 8;
-                int var88 = this.random.nextInt(128);
+                int var88 = this.random.nextInt(this.world.getTopY());
+                int var99 = var5 + this.random.nextInt(16) + 8;
+                (new PlantPatchFeature(Block.DANDELION.id)).generate(this.world, this.random, var79, var88, var99);
+            }
+        }
+    }
+
+    @ModifyConstant(method = "decorate", constant = @Constant(intValue = 0, ordinal = 13))
+    private int bwo_cancelDefaultDandelionGen(int constant) {
+        return this.bwoOverworldChunkGenImpl.theme.isFloweryLand() ? 100 : constant;
+    }
+
+    @Inject(
+            method = "decorate",
+            at = @At(
+                    value = "INVOKE",
+                    target = "Ljava/util/Random;nextInt(I)I",
+                    ordinal = 54
+            )
+    )
+    private void bwo_roseGenThemeFloweryLand(ChunkSource source, int x, int z, CallbackInfo ci, @Local Biome var6, @Local(ordinal = 2) int var4, @Local(ordinal = 3) int var5) {
+        if (this.bwoOverworldChunkGenImpl.theme.isFloweryLand()) {
+            byte var62 = 24;
+            if (var6 == Biome.FOREST) {
+                var62 += 2;
+            }
+
+            if (var6 == Biome.SEASONAL_FOREST) {
+                var62 += 4;
+            }
+
+            if (var6 == Biome.TAIGA) {
+                var62 += 2;
+            }
+
+            if (var6 == Biome.PLAINS) {
+                var62 += 3;
+            }
+
+            for (int var120 = 0; var120 < var62; var120++) {
+                int var79 = var4 + this.random.nextInt(16) + 8;
+                int var88 = this.random.nextInt(this.world.getTopY());
                 int var99 = var5 + this.random.nextInt(16) + 8;
                 (new PlantPatchFeature(Block.ROSE.id)).generate(this.world, this.random, var79, var88, var99);
             }
         }
     }
 
+    @WrapOperation(
+            method = "decorate",
+            at = @At(
+                    value = "INVOKE",
+                    target = "Ljava/util/Random;nextInt(I)I",
+                    ordinal = 54
+            )
+    )
+    private int bwo_cancelDefaultRoseGen(Random instance, int bound, Operation<Integer> original) {
+        return this.bwoOverworldChunkGenImpl.theme.isFloweryLand() ? 1 : original.call(instance, bound);
+    }
+
     @ModifyConstant(method = "decorate", constant = @Constant(doubleValue = 0.5D, ordinal = 1))
-    private double bwo_changeTempInHellOrWinterTheme(double constant) {
-        if (this.theme.isCold()) {
+    private double bwo_changeTempTheme(double constant) {
+        if (this.bwoOverworldChunkGenImpl.theme.isCold()) {
             return 1.1D;
-        } else if (this.theme.isHot()) {
+        } else if (this.bwoOverworldChunkGenImpl.theme.isHot()) {
             return -1.1D;
         }
 
@@ -700,6 +491,6 @@ public class OverworldChunkGeneratorMixin {
             )
     )
     private int bwo_placeFlowingLiquidBlock(Block block, Operation<Integer> original) {
-        return this.theme.getFlowingLiquidBlock();
+        return this.bwoOverworldChunkGenImpl.theme.getFlowingLiquidBlock();
     }
 }

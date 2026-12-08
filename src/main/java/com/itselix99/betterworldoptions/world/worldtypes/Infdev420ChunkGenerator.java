@@ -33,8 +33,6 @@ public class Infdev420ChunkGenerator extends OldChunkGenerator {
         for(int var13 = 0; var13 < sizeX; ++var13) {
             for(int var14 = 0; var14 < sizeZ; ++var14) {
                 for(int var15 = 0; var15 < sizeY; ++var15) {
-                    double islandOffset = this.getIslandOffset(x + var13, z + var14, -100.0D);
-
                     double var16 = (var15 - 8.5D) * 12.0D;
                     if(var16 < 0.0D) {
                         var16 *= 2.0D;
@@ -46,22 +44,9 @@ public class Infdev420ChunkGenerator extends OldChunkGenerator {
                     double var24;
                     if(var22 < 0.0D) {
                         var24 = var18;
-
-                        if (this.finiteWorld && !this.finiteWorldType.equals("MCPE")){
-                            var24 += islandOffset;
-                        }
                     } else if(var22 > 1.0D) {
                         var24 = var20;
-
-                        if (this.finiteWorld && !this.finiteWorldType.equals("MCPE")){
-                            var24 += islandOffset;
-                        }
                     } else {
-                        if (this.finiteWorld && !this.finiteWorldType.equals("MCPE")){
-                            var18 += islandOffset;
-                            var20 += islandOffset;
-                        }
-
                         var24 = var18 + (var20 - var18) * var22;
                     }
 

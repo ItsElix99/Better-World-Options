@@ -1,26 +1,24 @@
 package com.itselix99.betterworldoptions.world.carver;
 
+import com.itselix99.betterworldoptions.api.chunk.BWOChunkGenerator;
 import net.minecraft.block.Block;
 import net.minecraft.util.math.MathHelper;
 import net.minecraft.world.World;
+import net.minecraft.world.chunk.ChunkSource;
 import net.minecraft.world.gen.Generator;
-import net.modificationstation.stationapi.impl.world.CaveGenBaseImpl;
+import net.modificationstation.stationapi.impl.world.chunk.FlattenedChunk;
 
 import java.util.Random;
 
-public class RavineWorldCarver extends Generator implements CaveGenBaseImpl {
-    private final float[] buffer = new float[1024];
-    private World world;
+public class RavineWorldCarver extends Generator {
+    protected final float[] buffer = new float[1024];
+    protected BWOChunkGenerator chunkGenerator;
+    protected World world;
+    protected FlattenedChunk chunk;
 
-    public void stationapi_setWorld(World world) {
+    public RavineWorldCarver(BWOChunkGenerator chunkGenerator, World world) {
+        this.chunkGenerator = chunkGenerator;
         this.world = world;
-    }
-
-    public World stationapi_getWorld() {
-        if (this.world == null) {
-            throw new RuntimeException("stationapi_world is null, use CaveGenBaseImpl.stationapi_setWorld in your custom ChunkSource constructor to fix.");
-        }
-        return this.world;
     }
 
     protected void carveRavine(long seed, int chunkX, int chunkZ, byte[] blocks, double x, double y, double z, float baseWidth, float yaw, float pitch, int tunnel, int tunnelCount, double widthHeightRatio) {
@@ -47,7 +45,7 @@ public class RavineWorldCarver extends Generator implements CaveGenBaseImpl {
                 var27 = 1.0F + var19.nextFloat() * var19.nextFloat() * 1.0F;
             }
 
-            this.buffer[var28] = var27 * var27;
+            this.buffer[var28 - this.world.getBottomY()] = var27 * var27;
         }
 
         for(; tunnel < tunnelCount; ++tunnel) {
@@ -91,12 +89,12 @@ public class RavineWorldCarver extends Generator implements CaveGenBaseImpl {
                         var35 = 16;
                     }
 
-                    if(var56 < Math.max(this.world.getBottomY() + 1, 1)) {
-                        var56 = Math.max(this.world.getBottomY() + 1, 1);
+                    if(var56 < this.world.getBottomY() + 1) {
+                        var56 = this.world.getBottomY() + 1;
                     }
 
-                    if(var37 > Math.min(this.world.getTopY() - 8, 120)) {
-                        var37 = Math.min(this.world.getTopY() - 8, 120);
+                    if(var37 > this.world.getTopY() - 8) {
+                        var37 = this.world.getTopY() - 8;
                     }
 
                     if(var57 < 0) {
@@ -114,9 +112,10 @@ public class RavineWorldCarver extends Generator implements CaveGenBaseImpl {
                     for(var41 = var55; !var58 && var41 < var35; ++var41) {
                         for(int var42 = var57; !var58 && var42 < var39; ++var42) {
                             for(int var43 = var37 + 1; !var58 && var43 >= var56 - 1; --var43) {
-                                var44 = (var41 * 16 + var42) * this.world.getHeight() + var43;
+                                var44 = ((var41 * 16 + var42) * net.modificationstation.stationapi.api.util.math.MathHelper.smallestEncompassingPowerOfTwo(this.world.getHeight()) + var43) - this.world.getBottomY();
                                 if(var43 >= this.world.getBottomY() && var43 < this.world.getTopY()) {
-                                    if(blocks[var44] == Block.FLOWING_WATER.id || blocks[var44] == Block.WATER.id) {
+                                    int blockId = this.chunkGenerator.getBlockId(this.chunk, var41, var43, var42, blocks, var44);
+                                    if(blockId == Block.FLOWING_WATER.id || blockId == Block.WATER.id) {
                                         var58 = true;
                                     }
 
@@ -134,24 +133,24 @@ public class RavineWorldCarver extends Generator implements CaveGenBaseImpl {
 
                             for(var44 = var57; var44 < var39; ++var44) {
                                 double var45 = ((double)(var44 + chunkZ * 16) + 0.5D - z) / var54;
-                                int var47 = (var41 * 16 + var44) * this.world.getHeight() + var37;
+                                int var47 = ((var41 * 16 + var44) * net.modificationstation.stationapi.api.util.math.MathHelper.smallestEncompassingPowerOfTwo(this.world.getHeight()) + var37) - this.world.getBottomY();
                                 boolean var48 = false;
                                 if(var59 * var59 + var45 * var45 < 1.0D) {
                                     for(int var49 = var37 - 1; var49 >= var56; --var49) {
                                         double var50 = ((double)var49 + 0.5D - y) / var30;
-                                        if((var59 * var59 + var45 * var45) * (double)this.buffer[var49] + var50 * var50 / 6.0D < 1.0D) {
-                                            byte var52 = blocks[var47];
+                                        if((var59 * var59 + var45 * var45) * (double)this.buffer[var49 - this.world.getBottomY()] + var50 * var50 / 6.0D < 1.0D) {
+                                            int var52 = this.chunkGenerator.getBlockId(this.chunk, var41, var49, var44, blocks, var47);
                                             if(var52 == Block.GRASS_BLOCK.id) {
                                                 var48 = true;
                                             }
 
                                             if(var52 == Block.STONE.id || var52 == Block.DIRT.id || var52 == Block.GRASS_BLOCK.id) {
                                                 if(var49 < this.world.getBottomY() + 10) {
-                                                    blocks[var47] = (byte)Block.FLOWING_LAVA.id;
+                                                    this.chunkGenerator.setBlock(this.chunk, var41, var49, var44, blocks, var47, Block.FLOWING_LAVA.id);
                                                 } else {
-                                                    blocks[var47] = 0;
-                                                    if(var48 && blocks[var47 - 1] == Block.DIRT.id) {
-                                                        blocks[var47 - 1] = this.world.method_1781().getBiome(var41 + chunkX * 16, var44 + chunkZ * 16).topBlockId;
+                                                    this.chunkGenerator.setBlock(this.chunk, var41, var49, var44, blocks, var47, 0);
+                                                    if(var48 && this.chunkGenerator.getBlockId(this.chunk, var41, var49 - 1, var44, blocks, var47 - 1) == Block.DIRT.id) {
+                                                        this.chunkGenerator.setBlock(this.chunk, var41, var49 - 1, var44, blocks, var47 - 1, this.world.method_1781().getBiome(var41 + chunkX * 16, var44 + chunkZ * 16).topBlockId);
                                                     }
                                                 }
                                             }
@@ -176,7 +175,7 @@ public class RavineWorldCarver extends Generator implements CaveGenBaseImpl {
     protected void place(World world, int startChunkX, int startChunkZ, int chunkX, int chunkZ, byte[] blocks) {
         if(this.random.nextInt(50) == 0) {
             double var7 = startChunkX * 16 + this.random.nextInt(16);
-            double var9 = this.random.nextInt(this.random.nextInt(40) + 8) + 20;
+            double var9 = this.random.nextInt(this.world.getBottomY(), this.random.nextInt(40) + 8) + 20;
             double var11 = startChunkZ * 16 + this.random.nextInt(16);
             byte var13 = 1;
 
@@ -188,5 +187,10 @@ public class RavineWorldCarver extends Generator implements CaveGenBaseImpl {
             }
 
         }
+    }
+
+    public void place(ChunkSource source, World world, FlattenedChunk chunk, int chunkX, int chunkZ, byte[] blocks) {
+        this.chunk = chunk;
+        this.place(source, world, chunkX, chunkZ, blocks);
     }
 }

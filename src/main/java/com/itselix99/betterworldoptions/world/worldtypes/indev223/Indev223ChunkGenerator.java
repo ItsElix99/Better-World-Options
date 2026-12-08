@@ -1,5 +1,6 @@
 package com.itselix99.betterworldoptions.world.worldtypes.indev223;
 
+import com.itselix99.betterworldoptions.BetterWorldOptions;
 import com.itselix99.betterworldoptions.api.chunk.FiniteChunkGenerator;
 import com.itselix99.betterworldoptions.api.options.OptionType;
 import com.itselix99.betterworldoptions.config.Config;
@@ -150,7 +151,7 @@ public class Indev223ChunkGenerator extends FiniteChunkGenerator {
                     int blockId = 0;
 
                     if (y <= var108) {
-                        blockId = Block.DIRT.id;
+                        blockId = this.oldFeatures ? Block.DIRT.id : Block.STONE.id;
                     }
 
                     if (y <= baseHeight) {
@@ -313,7 +314,7 @@ public class Indev223ChunkGenerator extends FiniteChunkGenerator {
         this.calculateLighting(this.width, 64, this.length);
 
         this.setCurrentStage("Planting");
-        this.placeBlockOnDirt(this.oldFeatures ? (this.theme.getTopBlock() != -1 ? this.theme.getTopBlock() : Block.GRASS_BLOCK.id) : Block.SANDSTONE.id);
+        this.placeBlockOnDirt(this.oldFeatures ? (this.theme.getTopBlock() != -1 ? this.theme.getTopBlock() : Block.GRASS_BLOCK.id) : Block.STONE.id);
 
         if (this.oldFeatures) {
             this.generateTrees();
@@ -347,11 +348,11 @@ public class Indev223ChunkGenerator extends FiniteChunkGenerator {
         }
     }
 
-    public void buildTerrain(int chunkX, int chunkZ, byte[] blocks, Biome[] biomes, double[] temperatures) {
+    public void buildTerrain(FlattenedChunk chunk, int chunkX, int chunkZ, byte[] blocks, double[] temperatures) {
         int surroundingWaterHeight = 64;
 
         if (this.finiteWorld) {
-            this.copyFullWorldToChunks(chunkX, chunkZ, blocks, this.indevWorldType.equals("Floating") ? 0 : (!this.oldFeatures ? Block.STONE.id : Block.BEDROCK.id));
+            this.copyFullWorldToChunks(chunk, chunkX, chunkZ, blocks, this.indevWorldType.equals("Floating") ? 0 : (!this.oldFeatures ? Block.STONE.id : Block.BEDROCK.id));
         } else {
             int[] heightMap = new int[16 * 16];
 
@@ -437,11 +438,8 @@ public class Indev223ChunkGenerator extends FiniteChunkGenerator {
                         var112 = this.world.getTopY();
                     }
 
-                    int i = x * 16 + z;
-                    Biome var18 = biomes[i];
-
                     for (int y = this.world.getBottomY(); y < this.world.getTopY(); y++) {
-                        int index = (x * 16 + z) * this.world.getHeight() + y;
+                        int index = this.getBlocksIndex(x, z, y);
                         int blockId = 0;
 
                         int waterHeight = surroundingWaterHeight;
@@ -454,13 +452,13 @@ public class Indev223ChunkGenerator extends FiniteChunkGenerator {
 
                         if (y == var108 && y >= waterHeight) {
                             if (!this.oldFeatures) {
-                                blockId = this.theme.getTopBlock() != -1 ? (byte) (var18.topBlockId == Block.GRASS_BLOCK.id ? this.theme.getTopBlock() : var18.topBlockId) : var18.topBlockId;
+                                blockId = Block.STONE.id;
                             } else {
                                 blockId = this.theme.getTopBlock() != -1 ? this.theme.getTopBlock() : Block.GRASS_BLOCK.id;
                             }
                         } else if (y < var108) {
                             if (!this.oldFeatures) {
-                                blockId = this.theme.getSoilBlock() != -1 ? (var18.soilBlockId == Block.DIRT.id ? this.theme.getSoilBlock() : var18.soilBlockId) : var18.soilBlockId;
+                                blockId = Block.STONE.id;
                             } else {
                                 blockId = this.theme.getSoilBlock() != -1 ? this.theme.getSoilBlock() : Block.DIRT.id;
                             }
@@ -474,8 +472,8 @@ public class Indev223ChunkGenerator extends FiniteChunkGenerator {
                             blockId = 0;
                         }
 
-                        if (blocks[index] == 0) {
-                            blocks[index] = (byte) blockId;
+                        if (this.getBlockId(chunk, x, y, z, blocks, index) == 0) {
+                            this.setBlock(chunk, x, y, z, blocks, index, blockId);
                         }
                     }
                 }
@@ -505,17 +503,17 @@ public class Indev223ChunkGenerator extends FiniteChunkGenerator {
                     }
 
                     int surfaceY = heightMap[x + z * 16];
-                    int blockIndex = (x * 16 + z) * this.world.getHeight() + surfaceY;
+                    int blockIndex = this.getBlocksIndex(x, z, surfaceY);
                     int aboveIndex = blockIndex + 1;
-                    int aboveBlock = (aboveIndex < blocks.length) ? (blocks[aboveIndex] & 0xFF) : 0;
+                    int aboveBlock = (aboveIndex < blocks.length) ? (this.getBlockId(chunk, x, surfaceY + 1, z, blocks, aboveIndex) & 0xFF) : 0;
 
                     if ((aboveBlock == Block.WATER.id || aboveBlock == Block.FLOWING_WATER.id || aboveBlock == 0) && surfaceY <= surroundingWaterHeight - 1 && gravel) {
-                        blocks[blockIndex] = (byte) Block.GRAVEL.id;
+                        this.setBlock(chunk, x, surfaceY, z, blocks, blockIndex, Block.GRAVEL.id);
                     }
 
                     if (aboveBlock == 0) {
                         if (surfaceY <= beachHeight && sand) {
-                            blocks[blockIndex] = (byte) (this.theme.getBeachTopBlock());
+                            this.setBlock(chunk, x, surfaceY, z, blocks, blockIndex, this.theme.getBeachTopBlock());
                         }
                     }
                 }
@@ -579,10 +577,10 @@ public class Indev223ChunkGenerator extends FiniteChunkGenerator {
                                     float dz = cz - offsetZ;
 
                                     if ((dx * dx + dy * dy * 2.0F + dz * dz) < radiusSq) {
-                                        int index = (cx * 16 + cz) * this.world.getHeight() + cy;
+                                        int index = this.getBlocksIndex(cx, cz, cy);
 
-                                        if (blocks[index] == Block.STONE.id) {
-                                            blocks[index] = 0;
+                                        if (this.getBlockId(chunk, cx, cy, cz, blocks, index) == Block.STONE.id) {
+                                            this.setBlock(chunk, cx, cy, cz, blocks, index, 0);
                                         }
                                     }
                                 }
@@ -591,8 +589,8 @@ public class Indev223ChunkGenerator extends FiniteChunkGenerator {
                     }
                 }
 
-                InfiniteIndevFeatures.placeUndergroundLakes(this.world, this.random, blocks);
-                InfiniteIndevFeatures.placeLakes(this.world, this.random, blocks, this.theme);
+                InfiniteIndevFeatures.placeUndergroundLakes(this, chunk, this.world, this.random, blocks);
+                InfiniteIndevFeatures.placeLakes(this, chunk, this.world, this.random, blocks, this.theme);
             }
 
             if(this.indevWorldType.equals("Floating")) {
@@ -604,56 +602,46 @@ public class Indev223ChunkGenerator extends FiniteChunkGenerator {
             int liquid = this.theme.getLiquidBlock();
 
             for (int x = 0; x < 16; ++x) {
-                InfiniteIndevFeatures.floodFill(this.world, x, surroundingWaterHeight - 1, 0, 0, liquid, blocks);
-                InfiniteIndevFeatures.floodFill(this.world, x, surroundingWaterHeight - 1, 15, 0, liquid, blocks);
+                InfiniteIndevFeatures.floodFill(this, chunk, this.world, x, surroundingWaterHeight - 1, 0, 0, liquid, blocks);
+                InfiniteIndevFeatures.floodFill(this, chunk, this.world, x, surroundingWaterHeight - 1, 15, 0, liquid, blocks);
             }
 
             for (int z = 0; z < 16; ++z) {
-                InfiniteIndevFeatures.floodFill(this.world, 15, surroundingWaterHeight - 1, z, 0, liquid, blocks);
-                InfiniteIndevFeatures.floodFill(this.world, 0, surroundingWaterHeight - 1, z, 0, liquid, blocks);
+                InfiniteIndevFeatures.floodFill(this, chunk, this.world, 15, surroundingWaterHeight - 1, z, 0, liquid, blocks);
+                InfiniteIndevFeatures.floodFill(this, chunk, this.world, 0, surroundingWaterHeight - 1, z, 0, liquid, blocks);
             }
         }
 
         for (int x = 0; x < 16; ++x) {
             for (int z = 0; z < 16; ++z) {
-                int index = (x * 16 + z) * this.world.getHeight() + (surroundingWaterHeight - 1);
+                int index = this.getBlocksIndex(x, z, surroundingWaterHeight - 1);
                 double var10 = temperatures[x * 16 + z];
                 double temp = this.theme.isCold() ? 1.1D : 0.5D;
 
-                if (!this.theme.isHot() && (var10 < temp && !this.oldFeatures || this.theme.isCold()) && blocks[index] == Block.WATER.id) {
-                    blocks[index] = (byte) this.theme.getSurfaceLiquidBlock();
+                if (!this.theme.isHot() && (var10 < temp && !this.oldFeatures || this.theme.isCold()) && this.getBlockId(chunk, x, surroundingWaterHeight - 1, z, blocks, index) == this.theme.getLiquidBlock()) {
+                    this.setBlock(chunk, x, surroundingWaterHeight - 1, z, blocks, index, this.theme.getSurfaceLiquidBlock());
                 }
 
                 if (this.indevWorldType.equals("Floating")) {
-                    blocks[(x * 16 + z) * this.world.getHeight() + 1] = (byte) Block.WATER.id;
-                    blocks[(x * 16 + z) * this.world.getHeight()] = (byte) Block.BEDROCK.id;
+                    this.setBlock(chunk, x, this.world.getBottomY() + 1, z, blocks, this.getBlocksIndex(x, z, this.world.getBottomY() + 1), this.theme.getLiquidBlock());
+                    this.setBlock(chunk, x, this.world.getBottomY(), z, blocks, this.getBlocksIndex(x, z, this.world.getBottomY()), Block.BEDROCK.id);
                 }
             }
         }
+    }
 
-        for (int x = 0; x < 16; ++x) {
-            for (int z = 0; z < 16; ++z) {
-                for(int y = this.world.getTopY() - 1; y >= this.world.getBottomY(); --y) {
-                    int index = (x * 16 + z) * this.world.getHeight() + y;
-
-                    if (y <= this.random.nextInt(5) && !this.indevWorldType.equals("Floating")) {
-                        blocks[index] = (byte) Block.BEDROCK.id;
-                    }
-
-                    if (blocks[index] == Block.SANDSTONE.id && y > 0) {
-                        blocks[index] = this.theme.getTopBlock() != -1 ? (byte) (biomes[x * 16 + z].topBlockId == Block.GRASS_BLOCK.id ? this.theme.getTopBlock() : biomes[x * 16 + z].topBlockId) : biomes[x * 16 + z].topBlockId;
-
-                        int belowIndex = index - 1;
-                        int columnStart = (x * 16 + z) * this.world.getHeight();
-
-                        while (belowIndex >= columnStart && blocks[belowIndex] == Block.DIRT.id) {
-                            blocks[belowIndex] = this.theme.getSoilBlock() != -1 ? (byte) (biomes[x * 16 + z].soilBlockId == Block.DIRT.id ? this.theme.getSoilBlock() : biomes[x * 16 + z].soilBlockId) : biomes[x * 16 + z].soilBlockId;
-                            belowIndex--;
-                        }
-                    }
-                }
-            }
+    public void buildSurfaces(FlattenedChunk chunk, int chunkX, int chunkZ, byte[] blocks, Biome[] biomes) {
+        if (!this.oldFeatures) {
+            super.buildSurfaces(chunk, chunkX, chunkZ, blocks, biomes);
         }
+    }
+
+    protected int[] generateBeachesAndErosion(int chunkX, int chunkZ, int x, int z, double noiseScale) {
+        double worldX = (chunkX << 4) + x;
+        double worldZ = (chunkZ << 4) + z;
+        int erosion = (int)(this.noiseGen3.sampleInverse(worldX * noiseScale * 2.0D, worldZ * noiseScale * 2.0D) / 3.0D + 3.0D + this.random.nextDouble() * 0.25D);
+
+        return new int[]{0, 0, erosion};
     }
 
     public boolean useSurfaceHeightForStructures() {
@@ -662,36 +650,40 @@ public class Indev223ChunkGenerator extends FiniteChunkGenerator {
 
     public Chunk getChunk(int chunkX, int chunkZ) {
         this.random.setSeed((long)chunkX * 341873128712L + (long)chunkZ * 132897987541L);
-        byte[] var3 = new byte[16 * this.world.getHeight() * 16];
+        byte[] blocks = new byte[1 << (net.modificationstation.stationapi.api.util.math.MathHelper.ceilLog2(this.world.getHeight()) + 8)];
+        FlattenedChunk chunk = new FlattenedChunk(this.world, chunkX, chunkZ);
         this.biomes = this.world.method_1781().getBiomesInArea(this.biomes, chunkX * 16, chunkZ * 16, 16, 16);
-        double[] var4 = this.world.method_1781().temperatureMap;
-        this.buildTerrain(chunkX, chunkZ, var3, this.biomes, var4);
-        this.generateCaves(chunkX, chunkZ, var3);
+        double[] temperatures = this.world.method_1781().temperatureMap;
+        this.buildTerrain(chunk, chunkX, chunkZ, blocks, temperatures);
+        this.buildSurfaces(chunk, chunkX, chunkZ, blocks, this.biomes);
+        this.generateCaves(chunk, chunkX, chunkZ, blocks);
 
         if (this.oldFeatures && !this.finiteWorld) {
-            InfiniteIndevFeatures.placeOre(this.random, Block.COAL_ORE.id, 1000, 10, (128 << 2) / 5, var3);
-            InfiniteIndevFeatures.placeOre(this.random, Block.IRON_ORE.id, 800, 8, 128 * 3 / 5, var3);
-            InfiniteIndevFeatures.placeOre(this.random, Block.GOLD_ORE.id, 500, 6, (128 << 1) / 5, var3);
-            InfiniteIndevFeatures.placeOre(this.random, Block.DIAMOND_ORE.id, 800, 2, 128 / 5, var3);
+            InfiniteIndevFeatures.placeOre(this, chunk, this.world, this.random, Block.COAL_ORE.id, 1000, 10, (128 << 2) / 5, blocks);
+            InfiniteIndevFeatures.placeOre(this, chunk, this.world, this.random, Block.IRON_ORE.id, 800, 8, 128 * 3 / 5, blocks);
+            InfiniteIndevFeatures.placeOre(this, chunk, this.world, this.random, Block.GOLD_ORE.id, 500, 6, (128 << 1) / 5, blocks);
+            InfiniteIndevFeatures.placeOre(this, chunk, this.world, this.random, Block.DIAMOND_ORE.id, 800, 2, 128 / 5, blocks);
         }
 
-        this.buildStructures(this, this.world, chunkX, chunkZ, var3);
+        this.buildStructures(this, this.world, chunkX, chunkZ, blocks);
 
-        FlattenedChunk flattenedChunk = new FlattenedChunk(this.world, chunkX, chunkZ);
-        flattenedChunk.fromLegacy(var3);
-        flattenedChunk.populateHeightMap();
+        if (!BetterWorldOptions.useBlockStates) {
+            chunk.fromLegacy(blocks);
+        }
 
-        return this.getLimitChunkFiniteWorld(chunkX, chunkZ, var3, this.finiteWorldType, flattenedChunk);
+        chunk.populateHeightMap();
+
+        return this.getLimitChunkFiniteWorld(chunkX, chunkZ, blocks, this.finiteWorldType, chunk);
     }
 
-    protected void generateCaves(int chunkX, int chunkZ, byte[] blocks) {
+    protected void generateCaves(FlattenedChunk chunk, int chunkX, int chunkZ, byte[] blocks) {
         if (!this.oldFeatures) {
-            this.cave.place(this, this.world, chunkX, chunkZ, blocks);
+            this.cave.place(this, this.world, chunk, chunkX, chunkZ, blocks);
         }
 
         if (Config.BWOConfig.world.ravineGeneration) {
             if (!this.oldFeatures || Config.BWOConfig.world.ravineGenWithOldFeatures) {
-                this.ravine.place(this, this.world, chunkX, chunkZ, blocks);
+                this.ravine.place(this, this.world, chunk, chunkX, chunkZ, blocks);
             }
         }
     }

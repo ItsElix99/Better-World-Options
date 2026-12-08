@@ -9,12 +9,12 @@ public class Infdev415ChunkGenerator extends Infdev327ChunkGenerator {
         super(world, seed);
     }
 
-    protected int[] generateBeachesAndErosion(int chunkX, int chunkZ, int x, int z, double scale) {
+    protected int[] generateBeachesAndErosion(int chunkX, int chunkZ, int x, int z, double noiseScale) {
         double worldX = (chunkX << 4) + x;
         double worldZ = (chunkZ << 4) + z;
-        int sandBeach = this.perlinNoise2.sampleInverse(worldX * scale, worldZ * scale, 0.0D) + this.random.nextDouble() * 0.2D > 0.0D ? 1 : 0;
-        int gravelBeach = this.perlinNoise2.sampleInverse(worldZ * scale, 109.0134D, worldX * scale) + this.random.nextDouble() * 0.2D > 3.0D ? 1 : 0;
-        int erosion = (int)(this.perlinNoise3.sampleInverse(worldX * scale * 2.0D, worldZ * scale * 2.0D) / 3.0D + 3.0D + this.random.nextDouble() * 0.25D);
+        int sandBeach = this.perlinNoise2.sampleInverse(worldX * noiseScale, worldZ * noiseScale, 0.0D) + this.random.nextDouble() * 0.2D > 0.0D ? 1 : 0;
+        int gravelBeach = this.perlinNoise2.sampleInverse(worldZ * noiseScale, 109.0134D, worldX * noiseScale) + this.random.nextDouble() * 0.2D > 3.0D ? 1 : 0;
+        int erosion = (int)(this.perlinNoise3.sampleInverse(worldX * noiseScale * 2.0D, worldZ * noiseScale * 2.0D) / 3.0D + 3.0D + this.random.nextDouble() * 0.25D);
 
         return new int[]{sandBeach, gravelBeach, erosion};
     }

@@ -15,10 +15,12 @@ import com.itselix99.betterworldoptions.world.feature.old.OldPlantPatchFeature;
 import net.minecraft.block.Block;
 import net.minecraft.block.material.Material;
 import net.minecraft.world.World;
-import net.minecraft.world.biome.Biome;
+import net.minecraft.world.biome.Biome;;
 import net.minecraft.world.chunk.ChunkSource;
 import net.minecraft.world.gen.feature.Feature;
+import net.modificationstation.stationapi.api.util.math.MathHelper;
 import net.modificationstation.stationapi.impl.util.math.ChunkPos;
+import net.modificationstation.stationapi.impl.world.chunk.FlattenedChunk;
 
 public class Infdev227ChunkGenerator extends OldChunkGenerator {
     protected final Map<Long, List<int[]>> flowersMap = new HashMap<>();
@@ -54,7 +56,7 @@ public class Infdev227ChunkGenerator extends OldChunkGenerator {
         }
     }
 
-    public void buildTerrain(int chunkX, int chunkZ, byte[] blocks, double[] temperatures) {
+    public void buildTerrain(FlattenedChunk chunk, int chunkX, int chunkZ, byte[] blocks, double[] temperatures) {
         int[] farlandsChunks = this.getFarlandsChunksOrDefault(chunkX, chunkZ, 2097152);
         chunkX = farlandsChunks[0];
         chunkZ = farlandsChunks[1];
@@ -65,6 +67,7 @@ public class Infdev227ChunkGenerator extends OldChunkGenerator {
         int var6 = chunkZ << 4;
         int var7 = 0;
 
+        boolean useBlockStates = BetterWorldOptions.useBlockStates;
         int[] surfaceHeights = new int[256];
         for(int var8 = var5; var8 < var5 + 16; ++var8) {
             for(int var9 = var6; var9 < var6 + 16; ++var9) {
@@ -74,7 +77,7 @@ public class Infdev227ChunkGenerator extends OldChunkGenerator {
                 float var13 = (float)this.perlinNoise3.sampleInverse((float)var8 / 4.0F, (float)var9 / 4.0F);
                 float var14 = (float)this.scaleNoise.sampleInverse((float)var8 / 8.0F, (float)var9 / 8.0F) / 8.0F;
                 var13 = var13 > 0.0F ? (float)(this.perlinNoise1.sampleInverse((float)var8 * 0.25714284F * 2.0F, (float)var9 * 0.25714284F * 2.0F) * (double)var14 / 4.0D) : (float)(this.perlinNoise2.sampleInverse((float)var8 * 0.25714284F, (float)var9 * 0.25714284F) * (double)var14);
-                int var15 = (int)(var12 + 64.0F + var13);
+                int var15 = (int)(var12 + (64.0F - (useBlockStates ? 0 : this.world.getBottomY())) + var13);
                 if ((float)this.perlinNoise3.sampleInverse(var8, var9) < 0.0F) {
                     var15 = var15 / 2 << 1;
                     if ((float)this.perlinNoise3.sampleInverse((double) var8 / 5, (double) var9 / 5) < 0.0F) {
@@ -94,13 +97,21 @@ public class Infdev227ChunkGenerator extends OldChunkGenerator {
                 int index = (var8 - var5) * 16 + var9 - var6;
                 double temperature = temperatures[index];
 
-                for(int var16 = this.world.getBottomY(); var16 < this.world.getTopY(); ++var16) {
+                int bottomY = 0;
+                int topY = MathHelper.smallestEncompassingPowerOfTwo(this.world.getHeight());
+
+                if  (useBlockStates) {
+                    bottomY = this.world.getBottomY();
+                    topY = this.world.getTopY();
+                }
+
+                for(int var16 = bottomY; var16 < topY; ++var16) {
                     int var17 = 0;
                     if (this.generateObsidianWall() && (var8 == 0 || var9 == 0) && var16 <= var15 + 2) {
                         var17 = Block.OBSIDIAN.id;
-                    }else if (var16 == var15 + 1 && var15 >= 64 && Math.random() < 0.02D) {
-                        flowers.add(new int[]{var8, var16, var9});
-                    } else if (var16 == var15 && var15 >= 64) {
+                    } else if (var16 == var15 + 1 && var15 >= this.getSeaLevel(64) && Math.random() < 0.02D) {
+                        flowers.add(new int[]{var8, var16 + (useBlockStates ? 0 : this.world.getBottomY()), var9});
+                    } else if (var16 == var15 && var15 >= this.getSeaLevel(64)) {
                         if (!this.oldFeatures) {
                             var17 = Block.STONE.id;
                         } else {
@@ -114,7 +125,7 @@ public class Infdev227ChunkGenerator extends OldChunkGenerator {
                         } else {
                             var17 = this.theme.getSoilBlock() != -1 ? this.theme.getSoilBlock() : Block.DIRT.id;
                         }
-                    } else if (var16 < 65) {
+                    } else if (var16 < this.getSeaLevel(65)) {
                         var17 = this.getWaterBlock(temperature, var16, false);
                     }
 
@@ -154,7 +165,7 @@ public class Infdev227ChunkGenerator extends OldChunkGenerator {
                         }
                     }
 
-                    blocks[var7++] = (byte)var17;
+                    this.setBlock(chunk, var8, var16, var9, blocks, var7++, var17);
                 }
             }
         }
@@ -164,9 +175,9 @@ public class Infdev227ChunkGenerator extends OldChunkGenerator {
         this.setSurfaceHeightForStructures(chunkX, chunkZ, surfaceHeights);
     }
 
-    public void buildSurfaces(int chunkX, int chunkZ, byte[] blocks, Biome[] biomes) {
+    public void buildSurfaces(FlattenedChunk chunk, int chunkX, int chunkZ, byte[] blocks, Biome[] biomes) {
         if (!this.oldFeatures) {
-            super.buildSurfaces(chunkX, chunkZ, blocks, biomes);
+            super.buildSurfaces(chunk, chunkX, chunkZ, blocks, biomes);
         }
     }
 
@@ -174,12 +185,12 @@ public class Infdev227ChunkGenerator extends OldChunkGenerator {
         return true;
     }
 
-    protected int[] generateBeachesAndErosion(int chunkX, int chunkZ, int x, int z, double scale) {
+    protected int[] generateBeachesAndErosion(int chunkX, int chunkZ, int x, int z, double noiseScale) {
         double worldX = (chunkX << 4) + x;
         double worldZ = (chunkZ << 4) + z;
-        int sandBeach = this.perlinNoise2.sampleInverse(worldX * scale, worldZ * scale, 0.0D) + this.random.nextDouble() * 0.2D > 0.0D ? 1 : 0;
-        int gravelBeach = this.perlinNoise2.sampleInverse(worldZ * scale, 109.0134D, worldX * scale) + this.random.nextDouble() * 0.2D > 3.0D ? 1 : 0;
-        int erosion = (int)(this.perlinNoise3.sampleInverse(worldX * scale * 2.0D, worldZ * scale * 2.0D) / 3.0D + 3.0D + this.random.nextDouble() * 0.25D);
+        int sandBeach = this.perlinNoise2.sampleInverse(worldX * noiseScale, worldZ * noiseScale, 0.0D) + this.random.nextDouble() * 0.2D > 0.0D ? 1 : 0;
+        int gravelBeach = this.perlinNoise2.sampleInverse(worldZ * noiseScale, 109.0134D, worldX * noiseScale) + this.random.nextDouble() * 0.2D > 3.0D ? 1 : 0;
+        int erosion = (int)(this.perlinNoise3.sampleInverse(worldX * noiseScale * 2.0D, worldZ * noiseScale * 2.0D) / 3.0D + 3.0D + this.random.nextDouble() * 0.25D);
 
         return new int[]{sandBeach, gravelBeach, erosion};
     }
@@ -315,28 +326,28 @@ public class Infdev227ChunkGenerator extends OldChunkGenerator {
 
             for (int var6 = 0; var6 < 20; ++var6) {
                 int var7 = x + this.random.nextInt(16);
-                int var8 = this.random.nextInt(128);
+                int var8 = this.random.nextInt(this.world.getBottomY(), 128);
                 int var9 = z + this.random.nextInt(16);
                 (new OldOreFeature(Block.COAL_ORE.id)).generate(this.world, this.random, var7, var8, var9);
             }
 
             for (int var10 = 0; var10 < 10; ++var10) {
                 int var11 = x + this.random.nextInt(16);
-                int var12 = this.random.nextInt(64);
+                int var12 = this.random.nextInt(this.world.getBottomY(), 64);
                 int var13 = z + this.random.nextInt(16);
                 (new OldOreFeature(Block.IRON_ORE.id)).generate(this.world, this.random, var11, var12, var13);
             }
 
             if (this.random.nextInt(2) == 0) {
                 int var14 = x + this.random.nextInt(16);
-                int var15 = this.random.nextInt(32);
+                int var15 = this.random.nextInt(this.world.getBottomY(), 32);
                 int var16 = z + this.random.nextInt(16);
                 (new OldOreFeature(Block.GOLD_ORE.id)).generate(this.world, this.random, var14, var15, var16);
             }
 
             if (this.random.nextInt(8) == 0) {
                 int var17 = x + this.random.nextInt(16);
-                int var18 = this.random.nextInt(16);
+                int var18 = this.random.nextInt(this.world.getBottomY(), 16);
                 int var19 = z + this.random.nextInt(16);
                 (new OldOreFeature(Block.DIAMOND_ORE.id)).generate(this.world, this.random, var17, var18, var19);
             }

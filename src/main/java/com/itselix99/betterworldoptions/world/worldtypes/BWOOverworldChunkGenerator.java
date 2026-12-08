@@ -4,10 +4,9 @@ import com.itselix99.betterworldoptions.BetterWorldOptions;
 import com.itselix99.betterworldoptions.api.chunk.BWOChunkGenerator;
 import com.itselix99.betterworldoptions.util.noise.BWOOctavePerlinNoiseSampler;
 import net.minecraft.world.World;
-import net.minecraft.world.chunk.ChunkSource;
 
-public class AltOverworldChunkGenerator extends BWOChunkGenerator {
-    public AltOverworldChunkGenerator(World world, long seed) {
+public class BWOOverworldChunkGenerator extends BWOChunkGenerator {
+    public BWOOverworldChunkGenerator(World world, long seed) {
         super(world, seed);
         this.minLimitPerlinNoise = new BWOOctavePerlinNoiseSampler(this.random, 16, true);
         this.maxLimitPerlinNoise = new BWOOctavePerlinNoiseSampler(this.random, 16, true);
@@ -41,8 +40,6 @@ public class AltOverworldChunkGenerator extends BWOChunkGenerator {
             int var18 = var17 * var16 + var16 / 2;
 
             for (int var19 = 0; var19 < sizeZ; ++var19) {
-                double islandOffset = this.getIslandOffset(x + var17, z + var19, -200.0D);
-
                 int var20 = var19 * var16 + var16 / 2;
                 double var21 = var12[var18 * 16 + var20];
                 double var23 = var13[var18 * 16 + var20] * var21;
@@ -109,22 +106,9 @@ public class AltOverworldChunkGenerator extends BWOChunkGenerator {
                     double var42 = (this.perlinNoiseBuffer[var14] / 10.0D + 1.0D) / 2.0D;
                     if (var42 < 0.0D) {
                         var34 = var38;
-
-                        if (this.finiteWorld && !this.finiteWorldType.equals("MCPE")){
-                            var34 += islandOffset;
-                        }
                     } else if (var42 > 1.0D) {
                         var34 = var40;
-
-                        if (this.finiteWorld && !this.finiteWorldType.equals("MCPE")){
-                            var34 += islandOffset;
-                        }
                     } else {
-                        if (this.finiteWorld && !this.finiteWorldType.equals("MCPE")){
-                            var38 += islandOffset;
-                            var40 += islandOffset;
-                        }
-
                         var34 = var38 + (var40 - var38) * var42;
                     }
 
@@ -141,9 +125,5 @@ public class AltOverworldChunkGenerator extends BWOChunkGenerator {
         }
 
         return heightMap;
-    }
-
-    public void decorate(ChunkSource source, int x, int z) {
-        super.decorate(source, x, z);
     }
 }

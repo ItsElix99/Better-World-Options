@@ -11,6 +11,7 @@ import net.minecraft.world.World;
 import net.minecraft.world.biome.Biome;
 import net.minecraft.world.chunk.ChunkSource;
 import net.minecraft.world.gen.feature.*;
+import net.modificationstation.stationapi.api.util.math.MathHelper;
 
 public class MCPEChunkGenerator extends OldChunkGenerator {
     public MCPEChunkGenerator(World world, long seed) {
@@ -26,11 +27,11 @@ public class MCPEChunkGenerator extends OldChunkGenerator {
         this.forestNoise = new BWOOctavePerlinNoiseSampler(this.random, 8, true);
     }
 
-    protected void initBuffers(int chunkX, int chunkZ, double scale) {
+    protected void initBuffers(int chunkX, int chunkZ, double noiseScale) {
         if (!Config.BWOConfig.world.beachFix) {
-            this.sandBuffer = this.perlinNoise2.generateNoise(this.sandBuffer, chunkX * 16, chunkZ * 16, 0.0D, 16, 16, 1, scale, scale, 1.0D);
-            this.gravelBuffer = this.perlinNoise2.generateNoise(this.gravelBuffer, chunkX * 16, 109.0134D, chunkZ * 16, 16, 1, 16, scale, 1.0D, scale);
-            this.depthBuffer = this.perlinNoise3.generateNoise(this.depthBuffer, chunkX * 16, chunkZ * 16, 0.0D, 16, 16, 1, scale * 2.0D, scale * 2.0D, scale * 2.0D);
+            this.sandBuffer = this.perlinNoise2.generateNoise(this.sandBuffer, chunkX * 16, chunkZ * 16, 0.0D, 16, 16, 1, noiseScale, noiseScale, 1.0D);
+            this.gravelBuffer = this.perlinNoise2.generateNoise(this.gravelBuffer, chunkX * 16, 109.0134D, chunkZ * 16, 16, 1, 16, noiseScale, 1.0D, noiseScale);
+            this.depthBuffer = this.perlinNoise3.generateNoise(this.depthBuffer, chunkX * 16, chunkZ * 16, 0.0D, 16, 16, 1, noiseScale * 2.0D, noiseScale * 2.0D, noiseScale * 2.0D);
         }
     }
 
@@ -45,7 +46,7 @@ public class MCPEChunkGenerator extends OldChunkGenerator {
         return new int[]{topBlock, soilBlock};
     }
 
-    protected int[] generateBeachesAndErosion(int chunkX, int chunkZ, int x, int z, double scale) {
+    protected int[] generateBeachesAndErosion(int chunkX, int chunkZ, int x, int z, double noiseScale) {
         int sandBeach;
         int gravelBeach;
         int erosion;
@@ -56,16 +57,16 @@ public class MCPEChunkGenerator extends OldChunkGenerator {
         } else {
             double worldX = (chunkX << 4) + x;
             double worldZ = (chunkZ << 4) + z;
-            sandBeach = this.perlinNoise2.sample(worldX * scale, worldZ * scale, 0.0D) + this.random.nextFloat() * 0.2D > 0.0D ? 1 : 0;
-            gravelBeach = this.perlinNoise2.sample(worldX * scale, 109.0134D, worldZ * scale) + this.random.nextFloat() * 0.2D > 3.0D ? 1 : 0;
-            erosion = (int)(this.perlinNoise3.sample(worldX * scale * 2.0D, worldZ * scale * 2.0D) / 3.0D + 3.0D + this.random.nextFloat() * 0.25D);
+            sandBeach = this.perlinNoise2.sample(worldX * noiseScale, worldZ * noiseScale, 0.0D) + this.random.nextFloat() * 0.2D > 0.0D ? 1 : 0;
+            gravelBeach = this.perlinNoise2.sample(worldX * noiseScale, 109.0134D, worldZ * noiseScale) + this.random.nextFloat() * 0.2D > 3.0D ? 1 : 0;
+            erosion = (int)(this.perlinNoise3.sample(worldX * noiseScale * 2.0D, worldZ * noiseScale * 2.0D) / 3.0D + 3.0D + this.random.nextFloat() * 0.25D);
         }
 
         return new int[]{sandBeach, gravelBeach, erosion};
     }
 
     protected int getBlocksIndex(int x, int z, int y) {
-        return (Config.BWOConfig.world.beachFix ? x * 16 + z : z * 16 + x) * this.world.getHeight() + y;
+        return ((Config.BWOConfig.world.beachFix ? x * 16 + z : z * 16 + x) * MathHelper.smallestEncompassingPowerOfTwo(this.world.getHeight()) + y) - this.world.getBottomY();
     }
 
     protected boolean generateBedrock(int y) {
@@ -75,13 +76,13 @@ public class MCPEChunkGenerator extends OldChunkGenerator {
     protected int getWaterBlock(double temperature, int y, boolean buildSurfaces) {
         double temp = this.theme.isCold() ? 1.1D : 0.5D;
         if (buildSurfaces) {
-            if (Config.BWOConfig.world.beachFix && temperature < temp && y == this.worldType.getSeaLevel() - 1) {
+            if (Config.BWOConfig.world.beachFix && temperature < temp && y == this.getSeaLevel(this.worldType.getSeaLevel() - 1)) {
                 return this.theme.getSurfaceLiquidBlock();
             } else {
                 return this.theme.getLiquidBlock();
             }
         } else {
-            if (temperature < temp && y == this.worldType.getSeaLevel() - 1) {
+            if (temperature < temp && y == this.getSeaLevel(this.worldType.getSeaLevel() - 1)) {
                 return this.theme.getSurfaceLiquidBlock();
             } else {
                 return this.theme.getLiquidBlock();
@@ -89,15 +90,15 @@ public class MCPEChunkGenerator extends OldChunkGenerator {
         }
     }
 
-    protected int[] generateSandstone(int remainingSurfaceDepth, int soilBlock) {
-        if (remainingSurfaceDepth == 0 && soilBlock == Block.SAND.id) {
-            remainingSurfaceDepth = this.random.nextInt(4);
+    protected int[] generateSandstone(int remainingSoilDepth, int soilBlock) {
+        if (remainingSoilDepth == 0 && soilBlock == Block.SAND.id) {
+            remainingSoilDepth = this.random.nextInt(4);
             soilBlock = Block.SANDSTONE.id;
 
-            return new int[]{remainingSurfaceDepth, soilBlock};
+            return new int[]{remainingSoilDepth, soilBlock};
         }
 
-        return new int[]{remainingSurfaceDepth, soilBlock};
+        return new int[]{remainingSoilDepth, soilBlock};
     }
 
     protected void setChunkSeed(int chunkX, int chunkZ) {
@@ -126,8 +127,6 @@ public class MCPEChunkGenerator extends OldChunkGenerator {
             int var18 = var17 * var16 + var16 / 2;
 
             for(int var19 = 0; var19 < sizeZ; ++var19) {
-                double islandOffset = this.getIslandOffset(x + var17, z + var19, -200.0D);
-
                 int var20 = var19 * var16 + var16 / 2;
                 double var21 = var12[var18 * 16 + var20];
                 double var23 = var13[var18 * 16 + var20] * var21;
@@ -185,22 +184,9 @@ public class MCPEChunkGenerator extends OldChunkGenerator {
                     double var42 = (this.perlinNoiseBuffer[var14] / 10.0D + 1.0D) / 2.0D;
                     if (var42 < 0.0D) {
                         var34 = var38;
-
-                        if (this.finiteWorld && !this.finiteWorldType.equals("MCPE")){
-                            var34 += islandOffset;
-                        }
                     } else if (var42 > 1.0D) {
                         var34 = var40;
-
-                        if (this.finiteWorld && !this.finiteWorldType.equals("MCPE")){
-                            var34 += islandOffset;
-                        }
                     } else {
-                        if (this.finiteWorld && !this.finiteWorldType.equals("MCPE")){
-                            var38 += islandOffset;
-                            var40 += islandOffset;
-                        }
-
                         var34 = var38 + (var40 - var38) * var42;
                     }
 
@@ -363,7 +349,7 @@ public class MCPEChunkGenerator extends OldChunkGenerator {
             }
         }
 
-        if (var6 == Biome.SWAMPLAND || var6 == Biome.SHRUBLAND || var6 == Biome.SAVANNA) {
+        if (var6 != Biome.FOREST || var6 != Biome.RAINFOREST || var6 != Biome.SEASONAL_FOREST || var6 != Biome.TAIGA || var6 != Biome.DESERT || var6 != Biome.TUNDRA || var6 != Biome.PLAINS) {
             if (this.theme.isDenseWoods()) {
                 var49 += var37 + 5;
             }

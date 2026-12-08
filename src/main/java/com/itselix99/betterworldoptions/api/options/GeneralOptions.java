@@ -62,7 +62,6 @@ public class GeneralOptions {
         FiniteWorldType.setCompatibleType("Overworld");
         FiniteWorldType.setVisible(false);
         FiniteWorldType.addValuesForWorldType(BetterWorldOptions.NAMESPACE.id("skylands"), new ArrayList<>(List.of("MCPE")));
-        FiniteWorldType.addValuesForWorldType(BetterWorldOptions.NAMESPACE.id("flat"), new ArrayList<>(List.of("MCPE")));
         FiniteWorldType.addValuesForWorldType(BetterWorldOptions.NAMESPACE.id("infdev_20100415"), new ArrayList<>(List.of("MCPE")));
         FiniteWorldType.addValuesForWorldType(BetterWorldOptions.NAMESPACE.id("infdev_20100327"), new ArrayList<>(List.of("MCPE")));
         FiniteWorldType.addValuesForWorldType(BetterWorldOptions.NAMESPACE.id("infdev_20100325"), new ArrayList<>(List.of("MCPE")));

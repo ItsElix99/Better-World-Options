@@ -19,7 +19,7 @@ public class BWOLimitChunk extends FlattenedChunk {
     public BWOLimitChunk(World world, int xPos, int zPos, String mode) {
         super(world, xPos, zPos);
         this.bwoProperties = (BWOProperties) this.world.getProperties();
-        this.theme = Theme.getThemeById(Identifier.of(this.bwoProperties.bwo_getTheme()));
+        this.theme = ((BWOWorld) world).bwo_getTheme();
         this.empty = true;
         this.mode = mode;
     }

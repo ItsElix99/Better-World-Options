@@ -1,12 +1,13 @@
 package com.itselix99.betterworldoptions.world.worldtypes.indev223.feature;
 
+import com.itselix99.betterworldoptions.api.chunk.BWOChunkGenerator;
 import com.itselix99.betterworldoptions.api.theme.Theme;
-import com.itselix99.betterworldoptions.config.Config;
 import net.minecraft.block.Block;
 import net.minecraft.block.PlantBlock;
 import net.minecraft.util.math.MathHelper;
 import net.minecraft.world.World;
 import net.minecraft.world.gen.feature.OakTreeFeature;
+import net.modificationstation.stationapi.impl.world.chunk.FlattenedChunk;
 
 import java.util.*;
 
@@ -33,7 +34,7 @@ public class InfiniteIndevFeatures {
         }
     }
 
-    public static void placeOre(Random random, int ore, int chance, int minY, int maxY, byte[] blocks) {
+    public static void placeOre(BWOChunkGenerator chunkGenerator, FlattenedChunk chunk, World world, Random random, int ore, int chance, int minY, int maxY, byte[] blocks) {
         ore = (byte)ore;
         chance = 16 * 16 * 128 / 256 / 64 * chance / 100;
 
@@ -65,9 +66,9 @@ public class InfiniteIndevFeatures {
                                 float var16 = (float)var13 - var3;
                                 float var17 = (float)var14 - var4;
                                 if (var15 * var15 + var16 * var16 * 2.0F + var17 * var17 < var11 * var11 && var12 > 0 && var13 > 0 && var14 > 0 && var12 < 16 - 1 && var13 < 128 - 1 && var14 < 16 - 1) {
-                                    int var18 = (var13 * 16 + var14) * 16 + var12;
-                                    if (blocks[var18] == Block.STONE.id) {
-                                        blocks[var18] = (byte)ore;
+                                    int var18 = ((var12 * 16 + var14) * net.modificationstation.stationapi.api.util.math.MathHelper.smallestEncompassingPowerOfTwo(world.getHeight()) + var13) - world.getBottomY();
+                                    if (chunkGenerator.getBlockId(chunk, var12, var13, var14, blocks, var18) == Block.STONE.id) {
+                                        chunkGenerator.setBlock(chunk, var12, var13, var14, blocks, var18, ore);
                                     }
                                 }
                             }
@@ -78,7 +79,7 @@ public class InfiniteIndevFeatures {
         }
     }
 
-    public static void placeLakes(World world, Random random, byte[] blocks, Theme theme) {
+    public static void placeLakes(BWOChunkGenerator chunkGenerator, FlattenedChunk chunk, World world, Random random, byte[] blocks, Theme theme) {
         int liquid = theme.getLiquidBlock();
         int totalAttempts = 32;
 
@@ -87,21 +88,21 @@ public class InfiniteIndevFeatures {
             int y = random.nextInt(128);
             int z = random.nextInt(16);
 
-            int index = (x * 16 + z) * world.getHeight() + y;
+            int index = ((x * 16 + z) * net.modificationstation.stationapi.api.util.math.MathHelper.smallestEncompassingPowerOfTwo(world.getHeight()) + y) - world.getBottomY();
 
-            if (blocks[index] == 0) {
-                long lakeSize = floodFill(world, x, y, z, 0, 255, blocks);
+            if (chunkGenerator.getBlockId(chunk, x, y, z, blocks, index) == 0) {
+                long lakeSize = floodFill(chunkGenerator, chunk, world, x, y, z, 0, 255, blocks);
 
                 if (lakeSize > 0L && lakeSize < 640L) {
-                    floodFill(world, x, y, z, 255, liquid, blocks);
+                    floodFill(chunkGenerator, chunk, world, x, y, z, 255, liquid, blocks);
                 } else {
-                    floodFill(world, x, y, z, 255, 0, blocks);
+                    floodFill(chunkGenerator, chunk, world, x, y, z, 255, 0, blocks);
                 }
             }
         }
     }
 
-    public static void placeUndergroundLakes(World world, Random random, byte[] blocks) {
+    public static void placeUndergroundLakes(BWOChunkGenerator chunkGenerator, FlattenedChunk chunk, World world, Random random, byte[] blocks) {
         int totalAttempts = 64;
         int maxLakeY = 60;
 
@@ -110,24 +111,23 @@ public class InfiniteIndevFeatures {
             int z = random.nextInt(16);
             int y = Math.min(Math.min(random.nextInt(maxLakeY), random.nextInt(maxLakeY)), Math.min(random.nextInt(maxLakeY), random.nextInt(maxLakeY)));
 
-            int index = (x * 16 + z) * world.getHeight() + y;
-            if (blocks[index] == 0) {
-                long lakeSize = floodFill(world, x, y, z, 0, 255, blocks);
+            int index = ((x * 16 + z) * net.modificationstation.stationapi.api.util.math.MathHelper.smallestEncompassingPowerOfTwo(world.getHeight()) + y) - world.getBottomY();
+            if (chunkGenerator.getBlockId(chunk, x, y, z, blocks, index) == 0) {
+                long lakeSize = floodFill(chunkGenerator, chunk, world, x, y, z, 0, 255, blocks);
 
                 if (lakeSize > 0L && lakeSize < 640L) {
-                    floodFill(world, x, y, z, 255, Block.LAVA.id, blocks);
+                    floodFill(chunkGenerator, chunk, world, x, y, z, 255, Block.LAVA.id, blocks);
                 } else {
-                    floodFill(world, x, y, z, 255, 0, blocks);
+                    floodFill(chunkGenerator, chunk, world, x, y, z, 255, 0, blocks);
                 }
             }
         }
     }
 
-    public static long floodFill(World world, int startX, int startY, int startZ, int targetBlock, int fillBlock, byte[] blocks) {
-        byte fill = (byte) fillBlock;
-        byte target = (byte) targetBlock;
-
-        int height = world.getHeight();
+    public static long floodFill(BWOChunkGenerator chunkGenerator, FlattenedChunk chunk, World world, int startX, int startY, int startZ, int targetBlock, int fillBlock, byte[] blocks) {
+        int height = net.modificationstation.stationapi.api.util.math.MathHelper.smallestEncompassingPowerOfTwo(world.getHeight());
+        int bottomY = world.getBottomY();
+        int topY = world.getTopY();
 
         final int WIDTH = 16;
         final int DEPTH = 16;
@@ -140,7 +140,8 @@ public class InfiniteIndevFeatures {
         int[] stack = new int[WIDTH * DEPTH * height];
         int stackSize = 0;
 
-        int startIndex = (startX * 16 + startZ) * height + startY;
+        int startIndex = ((startX * 16 + startZ) * height + startY) - bottomY;
+
         stack[stackSize++] = startIndex;
 
         long filled = 0L;
@@ -153,7 +154,9 @@ public class InfiniteIndevFeatures {
                 stackSize = stack.length;
             }
 
-            int y = index % height;
+            int relativeY = index % height;
+            int y = relativeY + bottomY;
+
             int xz = index / height;
             int z = xz & 15;
             int x = xz >> 4;
@@ -161,7 +164,7 @@ public class InfiniteIndevFeatures {
             int leftX = x;
             int scanIndex = index;
 
-            while (leftX > 0 && blocks[scanIndex - X_STRIDE] == target) {
+            while (leftX > 0 && chunkGenerator.getBlockId(chunk, leftX - 1, y, z, blocks, scanIndex - X_STRIDE) == targetBlock) {
                 scanIndex -= X_STRIDE;
                 --leftX;
             }
@@ -169,12 +172,12 @@ public class InfiniteIndevFeatures {
             int rightX = leftX;
             int cursor = scanIndex;
 
-            while (rightX < WIDTH && blocks[cursor] == target) {
+            while (rightX < WIDTH && chunkGenerator.getBlockId(chunk, rightX, y, z, blocks, cursor) == targetBlock) {
                 cursor += X_STRIDE;
                 ++rightX;
             }
 
-            if (fillBlock == 255 && (leftX == 0 || rightX == WIDTH || y == 0 || y == height - 1 || z == 0 || z == DEPTH - 1)) {
+            if (fillBlock == 255 && (leftX == 0 || rightX == WIDTH || y == bottomY || y == topY - 1 || z == 0 || z == DEPTH - 1)) {
                 return -1L;
             }
 
@@ -182,60 +185,73 @@ public class InfiniteIndevFeatures {
             boolean checkPosZ = false;
             boolean checkNegY = false;
 
-            filled += (rightX - leftX);
+            filled += rightX - leftX;
 
             cursor = scanIndex;
 
             for (int xi = leftX; xi < rightX; xi++) {
-                blocks[cursor] = fill;
+                chunkGenerator.setBlock(chunk, xi, y, z, blocks, cursor, fillBlock);
 
                 boolean match;
 
                 if (z > 0) {
                     int i = cursor - Z_STRIDE;
-                    match = blocks[i] == target;
+
+                    match = chunkGenerator.getBlockId(chunk, xi, y, z - 1, blocks, i) == targetBlock;
+
                     if (match && !checkNegZ) {
                         if (stackSize == stack.length) {
                             stackPool.add(stack);
                             stack = new int[WIDTH * DEPTH * height];
                             stackSize = 0;
                         }
+
                         stack[stackSize++] = i;
                     }
+
                     checkNegZ = match;
                 }
 
                 if (z < DEPTH - 1) {
                     int i = cursor + Z_STRIDE;
-                    match = blocks[i] == target;
+
+                    match = chunkGenerator.getBlockId(chunk, xi, y, z + 1, blocks, i) == targetBlock;
+
                     if (match && !checkPosZ) {
                         if (stackSize == stack.length) {
                             stackPool.add(stack);
                             stack = new int[WIDTH * DEPTH * height];
                             stackSize = 0;
                         }
+
                         stack[stackSize++] = i;
                     }
+
                     checkPosZ = match;
                 }
 
-                if (y > 0) {
+                if (y > bottomY) {
                     int i = cursor - Y_STRIDE;
-                    byte below = blocks[i];
+                    int belowY = y - 1;
 
-                    if ((fill == Block.FLOWING_LAVA.id || fill == Block.LAVA.id) && (below == Block.FLOWING_WATER.id || below == Block.WATER.id)) {
-                        blocks[i] = (byte) Block.STONE.id;
+                    int below = chunkGenerator.getBlockId(chunk, xi, belowY, z, blocks, i);
+
+                    if ((fillBlock == Block.FLOWING_LAVA.id || fillBlock == Block.LAVA.id) && (below == Block.FLOWING_WATER.id || below == Block.WATER.id)) {
+                        chunkGenerator.setBlock(chunk, xi, belowY, z, blocks, i, Block.STONE.id);
                     }
 
-                    match = below == target;
+                    match = below == targetBlock;
+
                     if (match && !checkNegY) {
                         if (stackSize == stack.length) {
                             stackPool.add(stack);
                             stack = new int[WIDTH * DEPTH * height];
                             stackSize = 0;
                         }
+
                         stack[stackSize++] = i;
                     }
+
                     checkNegY = match;
                 }
 

@@ -52,16 +52,6 @@ public class Structure {
         this.largeStructure = largeStructure;
     }
 
-    public static void setMissingBlock(int target, int original) {
-        if (VillagePieces.blocks.containsKey(target)) {
-            VillagePieces.blocks.put(target, original);
-        }
-
-        if (TemplePieces.blocks.containsKey(target)) {
-            TemplePieces.blocks.put(target, original);
-        }
-    }
-
     public Identifier getId() {
         return this.id;
     }

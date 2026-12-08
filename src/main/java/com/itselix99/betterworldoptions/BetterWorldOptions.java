@@ -3,6 +3,7 @@ package com.itselix99.betterworldoptions;
 import com.itselix99.betterworldoptions.api.structure.Structure;
 import com.itselix99.betterworldoptions.api.worldtype.WorldType;
 import com.itselix99.betterworldoptions.block.InvisibleBedrock;
+import com.itselix99.betterworldoptions.config.Config;
 import com.itselix99.betterworldoptions.event.TextureListener;
 import com.itselix99.betterworldoptions.network.BWOWorldPropertiesStoragePacket;
 import net.fabricmc.api.EnvType;
@@ -43,6 +44,7 @@ public class BetterWorldOptions implements ModInitializer {
     @Entrypoint.Namespace
     public static Namespace NAMESPACE = Null.get();
     private static boolean initDimensionWorldTypes = false;
+    public static boolean useBlockStates = true;
 
     public static Logger LOGGER = LogManager.getLogger("Better World Options");
 
@@ -81,6 +83,8 @@ public class BetterWorldOptions implements ModInitializer {
 
         village.addBiomes(villageBiomes);
         notchVillage.addBiomes(villageBiomes);
+
+        useBlockStates = Config.BWOConfig.world.useBlockStates;
     }
 
     @EventListener
