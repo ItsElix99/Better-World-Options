@@ -1,8 +1,8 @@
 package com.itselix99.betterworldoptions.world.feature;
 
 import com.itselix99.betterworldoptions.BetterWorldOptions;
+import com.itselix99.betterworldoptions.api.chunk.BWOChunkGenerator;
 import com.itselix99.betterworldoptions.api.theme.Theme;
-import com.itselix99.betterworldoptions.interfaces.BWOProperties;
 import com.itselix99.betterworldoptions.interfaces.BWOWorld;
 import com.itselix99.betterworldoptions.world.feature.adventureupdate.*;
 import com.itselix99.betterworldoptions.world.worldtypes.adventureupdate.biome.properties.Release11BiomeProperties;
@@ -174,14 +174,12 @@ public class FeatureDecorator {
                 int var19 = this.x + this.random.nextInt(16) + 8;
                 int var20 = this.random.nextInt(128);
                 int var21 = this.z + this.random.nextInt(16) + 8;
-                var20 = this.getTopY2(var20, var19, var21, 32);
-                this.yellowFlower.generate(this.world, this.random, var19, var20, var21);
+                this.yellowFlower.generate(this.world, this.random, var19, BWOChunkGenerator.getTopYWithOffset(this.world, this.random, var19, var21, 32, var20), var21);
                 if (this.random.nextInt(4) == 0) {
                     var19 = this.x + this.random.nextInt(16) + 8;
                     var20 = this.random.nextInt(128);
                     var21 = this.z + this.random.nextInt(16) + 8;
-                    var20 = this.getTopY2(var20, var19, var21, 32);
-                    new PlantPatchFeature(Block.ROSE.id).generate(this.world, this.random, var19, var20, var21);
+                    new PlantPatchFeature(Block.ROSE.id).generate(this.world, this.random, var19, BWOChunkGenerator.getTopYWithOffset(this.world, this.random, var19, var21, 32, var20), var21);
                 }
             }
         } else {
@@ -189,17 +187,15 @@ public class FeatureDecorator {
                 int var19 = this.x + this.random.nextInt(16) + 8;
                 int var20 = this.random.nextInt(128);
                 int var21 = this.z + this.random.nextInt(16) + 8;
-                var20 = this.getTopY2(var20, var19, var21, 32);
                 this.yellowFlower.generate(this.world, this.random, var19, var20, var21);
                 if (this.random.nextInt(4) == 0) {
                     var19 = this.x + this.random.nextInt(16) + 8;
                     var20 = this.random.nextInt(128);
                     var21 = this.z + this.random.nextInt(16) + 8;
-                    var20 = this.getTopY2(var20, var19, var21, 32);
                     if (((BWOWorld) this.world).bwo_getWorldType().getId().equals(this.beta181WorldType)) {
-                        this.yellowFlower.generate(this.world, this.random, var19, var20, var21);
+                        this.yellowFlower.generate(this.world, this.random, var19, BWOChunkGenerator.getTopYWithOffset(this.world, this.random, var19, var21, 32, var20), var21);
                     } else {
-                        this.redFlower.generate(this.world, this.random, var19, var20, var21);
+                        this.redFlower.generate(this.world, this.random, var19, BWOChunkGenerator.getTopYWithOffset(this.world, this.random, var19, var21, 32, var20), var21);
                     }
                 }
             }
@@ -210,16 +206,14 @@ public class FeatureDecorator {
             int var24 = this.x + this.random.nextInt(16) + 8;
             int var25 = this.random.nextInt(128);
             int var26 = this.z + this.random.nextInt(16) + 8;
-            var25 = this.getTopY(var25, var24, var26, 2);
-            (new GrassPatchFeature(Block.GRASS.id, var23)).generate(this.world, this.random, var24, var25, var26);
+            (new GrassPatchFeature(Block.GRASS.id, var23)).generate(this.world, this.random, var24, BWOChunkGenerator.getTopYWithMultiplier(this.world, this.random, var24, var26, 2, var25), var26);
         }
 
         for(int var27 = 0; var27 < this.deadBushAttempts; ++var27) {
             int var28 = this.x + this.random.nextInt(16) + 8;
             int var29 = this.random.nextInt(128);
             int var30 = this.z + this.random.nextInt(16) + 8;
-            var29 = this.getTopY(var29, var28, var30, 2);
-            (new DeadBushPatchFeature(Block.DEAD_BUSH.id)).generate(this.world, this.random, var28, var29, var30);
+            (new DeadBushPatchFeature(Block.DEAD_BUSH.id)).generate(this.world, this.random, var28, BWOChunkGenerator.getTopYWithMultiplier(this.world, this.random, var28, var30, 2, var29), var30);
         }
 
         if (!((BWOWorld) this.world).bwo_getWorldType().getId().equals(this.beta181WorldType)) {
@@ -228,7 +222,7 @@ public class FeatureDecorator {
                 int var33 = this.z + this.random.nextInt(16) + 8;
 
                 int var34;
-                for (var34 = this.getTopY(this.random.nextInt(128), var32, var33, 2); var34 > 0 && this.world.getBlockId(var32, var34 - 1, var33) == 0; --var34) {
+                for (var34 = BWOChunkGenerator.getTopYWithMultiplier(this.world, this.random, var32, var33, 2, this.random.nextInt(128)); var34 > 0 && this.world.getBlockId(var32, var34 - 1, var33) == 0; --var34) {
                 }
 
                 this.lilyPad.generate(this.world, this.random, var32, var34, var33);
@@ -246,7 +240,7 @@ public class FeatureDecorator {
             if (this.random.nextInt(8) == 0) {
                 int var39 = this.x + this.random.nextInt(16) + 8;
                 int var40 = this.z + this.random.nextInt(16) + 8;
-                int var41 = this.getTopY(this.random.nextInt(128), var39, var40, 2);
+                int var41 = BWOChunkGenerator.getTopYWithMultiplier(this.world, this.random, var39, var40, 2, this.random.nextInt(128));
                 this.redMushroom.generate(this.world, this.random, var39, var41, var40);
             }
         }
@@ -255,22 +249,20 @@ public class FeatureDecorator {
             int var42 = this.x + this.random.nextInt(16) + 8;
             int var43 = this.random.nextInt(128);
             int var44 = this.z + this.random.nextInt(16) + 8;
-            var43 = this.getTopY(var43, var42, var44, 2);
-            this.brownMushroom.generate(this.world, this.random, var42, var43, var44);
+            this.brownMushroom.generate(this.world, this.random, var42, BWOChunkGenerator.getTopYWithMultiplier(this.world, this.random, var42, var44, 2, var43), var44);
         }
 
         if (this.random.nextInt(8) == 0) {
             int var45 = this.x + this.random.nextInt(16) + 8;
             int var46 = this.random.nextInt(128);
             int var47 = this.z + this.random.nextInt(16) + 8;
-            var46 = this.getTopY(var46, var45, var47, 2);
-            this.redMushroom.generate(this.world, this.random, var45, var46, var47);
+            this.redMushroom.generate(this.world, this.random, var45, BWOChunkGenerator.getTopYWithMultiplier(this.world, this.random, var45, var47, 2, var46), var47);
         }
 
         for(int var48 = 0; var48 < this.sugarcaneAttempts; ++var48) {
             int var49 = this.x + this.random.nextInt(16) + 8;
             int var50 = this.z + this.random.nextInt(16) + 8;
-            int var51 = this.getTopY(this.random.nextInt(128), var49, var50, 2);
+            int var51 = BWOChunkGenerator.getTopYWithMultiplier(this.world, this.random, var49, var50, 2, this.random.nextInt(128));
             this.sugarcane.generate(this.world, this.random, var49, var51, var50);
         }
 
@@ -278,36 +270,33 @@ public class FeatureDecorator {
             int var53 = this.x + this.random.nextInt(16) + 8;
             int var54 = this.random.nextInt(128);
             int var55 = this.z + this.random.nextInt(16) + 8;
-            var54 = this.getTopY(var54, var53, var55, 2);
-            this.sugarcane.generate(this.world, this.random, var53, var54, var55);
+            this.sugarcane.generate(this.world, this.random, var53, BWOChunkGenerator.getTopYWithMultiplier(this.world, this.random, var53, var55, 2, var54), var55);
         }
 
         if (this.random.nextInt(32) == 0) {
             int var56 = this.x + this.random.nextInt(16) + 8;
             int var57 = this.random.nextInt(128);
             int var58 = this.z + this.random.nextInt(16) + 8;
-            var57 = this.getTopY(var57, var56, var58, 2);
-            (new PumpkinPatchFeature()).generate(this.world, this.random, var56, var57, var58);
+            (new PumpkinPatchFeature()).generate(this.world, this.random, var56, BWOChunkGenerator.getTopYWithMultiplier(this.world, this.random, var56, var58, 2, var57), var58);
         }
 
         for(int var59 = 0; var59 < this.cactusAttempts; ++var59) {
             int var60 = this.x + this.random.nextInt(16) + 8;
             int var61 = this.random.nextInt(128);
             int var62 = this.z + this.random.nextInt(16) + 8;
-            var61 = this.getTopY(var61, var60, var62, 2);
-            this.cactus.generate(this.world, this.random, var60, var61, var62);
+            this.cactus.generate(this.world, this.random, var60, BWOChunkGenerator.getTopYWithMultiplier(this.world, this.random, var60, var62, 2, var61), var62);
         }
 
         for(int var63 = 0; var63 < 50; ++var63) {
             int var64 = this.x + this.random.nextInt(16) + 8;
-            int var65 = this.random.nextInt(this.random.nextInt(this.world.getTopY() - 8) + 8);
+            int var65 = this.random.nextInt(this.random.nextInt((this.world.getTopY() - 8) - this.world.getBottomY()) + 8) + this.world.getBottomY();
             int var66 = this.z + this.random.nextInt(16) + 8;
             (new SpringFeature(this.theme.getFlowingLiquidBlock())).generate(this.world, this.random, var64, var65, var66);
         }
 
         for(int var67 = 0; var67 < 20; ++var67) {
             int var68 = this.x + this.random.nextInt(16) + 8;
-            int var69 = this.random.nextInt(this.random.nextInt(this.random.nextInt(this.world.getTopY() - 16) + 8) + 8);
+            int var69 = this.random.nextInt(this.random.nextInt(this.random.nextInt((this.world.getTopY() - 16) - this.world.getBottomY()) + 8) + 8) + this.world.getBottomY();
             int var70 = this.z + this.random.nextInt(16) + 8;
             (new SpringFeature(Block.FLOWING_LAVA.id)).generate(this.world, this.random, var68, var69, var70);
         }
@@ -325,9 +314,10 @@ public class FeatureDecorator {
     }
 
     protected void placeVeinTriangular(int count, Feature vein, int minHeight, int maxHeight) {
+        minHeight = minHeight < 0 ? minHeight + 1 : minHeight;
         for(int var5 = 0; var5 < count; ++var5) {
             int var6 = this.x + this.random.nextInt(16);
-            int var7 = this.random.nextInt(maxHeight) + this.random.nextInt(maxHeight) + (minHeight - maxHeight);
+            int var7 = this.random.nextInt(maxHeight - minHeight) + this.random.nextInt(maxHeight - minHeight) + (minHeight * 2);
             int var8 = this.z + this.random.nextInt(16);
             vein.generate(this.world, this.random, var6, var7, var8);
         }
@@ -335,29 +325,13 @@ public class FeatureDecorator {
     }
 
     protected void placeVeins() {
-        this.placeVeinLinear(20, this.dirtVein, 0, this.world.getTopY());
-        this.placeVeinLinear(10, this.gravelVein, 0, this.world.getTopY());
-        this.placeVeinLinear(20, this.coalOreVein, 0, 128);
-        this.placeVeinLinear(20, this.ironOreVein, 0, 64);
-        this.placeVeinLinear(2, this.goldOreVein, 0, 32);
-        this.placeVeinLinear(8, this.redstoneOreVein, 0, 16);
-        this.placeVeinLinear(1, this.diamondOreVein, 0, 16);
-        this.placeVeinTriangular(1, this.lapisOreVein, 16, 16);
-    }
-
-    protected int getTopY(int height, int x, int z, int heightMultiplier) {
-        if (this.world.getHeight() > 128) {
-            return this.random.nextInt(this.world.getTopY(x, z) * heightMultiplier);
-        }
-
-        return height;
-    }
-
-    protected int getTopY2(int height, int x, int z, int heightOffset) {
-        if (this.world.getHeight() > 128) {
-            return this.random.nextInt(this.world.getTopY(x, z) + heightOffset);
-        }
-
-        return height;
+        this.placeVeinLinear(20, this.dirtVein, this.world.getBottomY(), this.world.getTopY());
+        this.placeVeinLinear(10, this.gravelVein, this.world.getBottomY(), this.world.getTopY());
+        this.placeVeinLinear(20, this.coalOreVein, this.world.getBottomY(), 128);
+        this.placeVeinLinear(20, this.ironOreVein, this.world.getBottomY(), 64);
+        this.placeVeinLinear(2, this.goldOreVein, this.world.getBottomY(), 32);
+        this.placeVeinLinear(8, this.redstoneOreVein, this.world.getBottomY(), 16);
+        this.placeVeinLinear(1, this.diamondOreVein, this.world.getBottomY(), 16);
+        this.placeVeinTriangular(1, this.lapisOreVein, this.world.getBottomY() / 4, 16);
     }
 }

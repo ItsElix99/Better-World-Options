@@ -326,28 +326,28 @@ public class Infdev227ChunkGenerator extends OldChunkGenerator {
 
             for (int var6 = 0; var6 < 20; ++var6) {
                 int var7 = x + this.random.nextInt(16);
-                int var8 = this.random.nextInt(this.world.getBottomY(), 128);
+                int var8 = this.random.nextInt(128 - this.world.getBottomY()) + this.world.getBottomY();
                 int var9 = z + this.random.nextInt(16);
                 (new OldOreFeature(Block.COAL_ORE.id)).generate(this.world, this.random, var7, var8, var9);
             }
 
             for (int var10 = 0; var10 < 10; ++var10) {
                 int var11 = x + this.random.nextInt(16);
-                int var12 = this.random.nextInt(this.world.getBottomY(), 64);
+                int var12 = this.random.nextInt(64 - this.world.getBottomY()) + this.world.getBottomY();
                 int var13 = z + this.random.nextInt(16);
                 (new OldOreFeature(Block.IRON_ORE.id)).generate(this.world, this.random, var11, var12, var13);
             }
 
             if (this.random.nextInt(2) == 0) {
                 int var14 = x + this.random.nextInt(16);
-                int var15 = this.random.nextInt(this.world.getBottomY(), 32);
+                int var15 = this.random.nextInt(32 - this.world.getBottomY()) + this.world.getBottomY();
                 int var16 = z + this.random.nextInt(16);
                 (new OldOreFeature(Block.GOLD_ORE.id)).generate(this.world, this.random, var14, var15, var16);
             }
 
             if (this.random.nextInt(8) == 0) {
                 int var17 = x + this.random.nextInt(16);
-                int var18 = this.random.nextInt(this.world.getBottomY(), 16);
+                int var18 = this.random.nextInt(16 - this.world.getBottomY()) + this.world.getBottomY();
                 int var19 = z + this.random.nextInt(16);
                 (new OldOreFeature(Block.DIAMOND_ORE.id)).generate(this.world, this.random, var17, var18, var19);
             }

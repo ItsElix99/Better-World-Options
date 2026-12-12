@@ -221,7 +221,7 @@ public class Alpha120ChunkGenerator extends OldChunkGenerator {
         int var16;
         for(var13 = 0; var13 < 8; ++var13) {
             var14 = var4 + random.nextInt(16) + 8;
-            var15 = random.nextInt(128);
+            var15 = this.random.nextInt(this.world.getTopY() - this.world.getBottomY()) + this.world.getBottomY();
             var16 = var5 + random.nextInt(16) + 8;
             (new DungeonFeature()).generate(this.world, random, var14, var15, var16);
         }
@@ -245,7 +245,7 @@ public class Alpha120ChunkGenerator extends OldChunkGenerator {
         int var16;
         for(var13 = 0; var13 < 8; ++var13) {
             var14 = var4 + this.random.nextInt(16) + 8;
-            var15 = this.random.nextInt(128);
+            var15 = this.random.nextInt(this.world.getTopY() - this.world.getBottomY()) + this.world.getBottomY();
             var16 = var5 + this.random.nextInt(16) + 8;
             (new OldDungeonFeature()).generate(this.world, this.random, var14, var15, var16);
         }
@@ -254,54 +254,54 @@ public class Alpha120ChunkGenerator extends OldChunkGenerator {
             var14 = var4 + this.random.nextInt(16);
             var15 = this.random.nextInt(128);
             var16 = var5 + this.random.nextInt(16);
-            (new ClayOreFeature(32)).generate(this.world, this.random, var14, var15, var16);
+            (new ClayOreFeature(32)).generate(this.world, this.random, var14, getTopYWithMultiplier(this.world, this.random, var14, var16, 2, var15), var16);
         }
 
         for(var13 = 0; var13 < 20; ++var13) {
             var14 = var4 + this.random.nextInt(16);
-            var15 = this.random.nextInt(128);
+            var15 = this.random.nextInt(this.world.getTopY() - this.world.getBottomY()) + this.world.getBottomY();
             var16 = var5 + this.random.nextInt(16);
             (new OreFeature(Block.DIRT.id, 32)).generate(this.world, this.random, var14, var15, var16);
         }
 
         for(var13 = 0; var13 < 10; ++var13) {
             var14 = var4 + this.random.nextInt(16);
-            var15 = this.random.nextInt(128);
+            var15 = this.random.nextInt(this.world.getTopY() - this.world.getBottomY()) + this.world.getBottomY();
             var16 = var5 + this.random.nextInt(16);
             (new OreFeature(Block.GRAVEL.id, 32)).generate(this.world, this.random, var14, var15, var16);
         }
 
         for(var13 = 0; var13 < 20; ++var13) {
             var14 = var4 + this.random.nextInt(16);
-            var15 = this.random.nextInt(128);
+            var15 = this.random.nextInt(128 - this.world.getBottomY()) + this.world.getBottomY();
             var16 = var5 + this.random.nextInt(16);
             (new OreFeature(Block.COAL_ORE.id, 16)).generate(this.world, this.random, var14, var15, var16);
         }
 
         for(var13 = 0; var13 < 20; ++var13) {
             var14 = var4 + this.random.nextInt(16);
-            var15 = this.random.nextInt(64);
+            var15 = this.random.nextInt(64 - this.world.getBottomY()) + this.world.getBottomY();
             var16 = var5 + this.random.nextInt(16);
             (new OreFeature(Block.IRON_ORE.id, 8)).generate(this.world, this.random, var14, var15, var16);
         }
 
         for(var13 = 0; var13 < 2; ++var13) {
             var14 = var4 + this.random.nextInt(16);
-            var15 = this.random.nextInt(32);
+            var15 = this.random.nextInt(32 - this.world.getBottomY()) + this.world.getBottomY();
             var16 = var5 + this.random.nextInt(16);
             (new OreFeature(Block.GOLD_ORE.id, 8)).generate(this.world, this.random, var14, var15, var16);
         }
 
         for(var13 = 0; var13 < 8; ++var13) {
             var14 = var4 + this.random.nextInt(16);
-            var15 = this.random.nextInt(16);
+            var15 = this.random.nextInt(16 - this.world.getBottomY()) + this.world.getBottomY();
             var16 = var5 + this.random.nextInt(16);
             (new OreFeature(Block.REDSTONE_ORE.id, 7)).generate(this.world, this.random, var14, var15, var16);
         }
 
         for(var13 = 0; var13 < 1; ++var13) {
             var14 = var4 + this.random.nextInt(16);
-            var15 = this.random.nextInt(16);
+            var15 = this.random.nextInt(16 - this.world.getBottomY()) + this.world.getBottomY();
             var16 = var5 + this.random.nextInt(16);
             (new OreFeature(Block.DIAMOND_ORE.id, 7)).generate(this.world, this.random, var14, var15, var16);
         }
@@ -370,28 +370,28 @@ public class Alpha120ChunkGenerator extends OldChunkGenerator {
                 var17 = var4 + this.random.nextInt(16) + 8;
                 var18 = this.random.nextInt(128);
                 var19 = var5 + this.random.nextInt(16) + 8;
-                (new PlantPatchFeature(Block.DANDELION.id)).generate(this.world, this.random, var17, var18, var19);
+                (new PlantPatchFeature(Block.DANDELION.id)).generate(this.world, this.random, var17, getTopYWithOffset(this.world, this.random, var17, var19, 32, var18), var19);
             }
 
             for (var16 = 0; var16 < 24; ++var16) {
-                var16 = var4 + this.random.nextInt(16) + 8;
-                var17 = this.random.nextInt(128);
-                var18 = var5 + this.random.nextInt(16) + 8;
-                (new PlantPatchFeature(Block.ROSE.id)).generate(this.world, this.random, var16, var17, var18);
+                var17 = var4 + this.random.nextInt(16) + 8;
+                var18 = this.random.nextInt(128);
+                var19 = var5 + this.random.nextInt(16) + 8;
+                (new PlantPatchFeature(Block.ROSE.id)).generate(this.world, this.random, var17, getTopYWithOffset(this.world, this.random, var17, var19, 32, var18), var19);
             }
         } else {
             for (var16 = 0; var16 < 2; ++var16) {
                 var17 = var4 + this.random.nextInt(16) + 8;
                 var18 = this.random.nextInt(128);
                 var19 = var5 + this.random.nextInt(16) + 8;
-                (new PlantPatchFeature(Block.DANDELION.id)).generate(this.world, this.random, var17, var18, var19);
+                (new PlantPatchFeature(Block.DANDELION.id)).generate(this.world, this.random, var17, getTopYWithOffset(this.world, this.random, var17, var19, 32, var18), var19);
             }
 
             if (this.random.nextInt(2) == 0) {
                 var16 = var4 + this.random.nextInt(16) + 8;
                 var17 = this.random.nextInt(128);
                 var18 = var5 + this.random.nextInt(16) + 8;
-                (new PlantPatchFeature(Block.ROSE.id)).generate(this.world, this.random, var16, var17, var18);
+                (new PlantPatchFeature(Block.ROSE.id)).generate(this.world, this.random, var16, getTopYWithOffset(this.world, this.random, var16, var18, 32, var17), var18);
             }
         }
 
@@ -399,28 +399,28 @@ public class Alpha120ChunkGenerator extends OldChunkGenerator {
             var16 = var4 + this.random.nextInt(16) + 8;
             var17 = this.random.nextInt(128);
             var18 = var5 + this.random.nextInt(16) + 8;
-            (new PlantPatchFeature(Block.BROWN_MUSHROOM.id)).generate(this.world, this.random, var16, var17, var18);
+            (new PlantPatchFeature(Block.BROWN_MUSHROOM.id)).generate(this.world, this.random, var16, getTopYWithMultiplier(this.world, this.random, var16, var18, 2, var17), var18);
         }
 
         if(this.random.nextInt(8) == 0) {
             var16 = var4 + this.random.nextInt(16) + 8;
             var17 = this.random.nextInt(128);
             var18 = var5 + this.random.nextInt(16) + 8;
-            (new PlantPatchFeature(Block.RED_MUSHROOM.id)).generate(this.world, this.random, var16, var17, var18);
+            (new PlantPatchFeature(Block.RED_MUSHROOM.id)).generate(this.world, this.random, var16, getTopYWithMultiplier(this.world, this.random, var16, var18, 2, var17), var18);
         }
 
         for(var16 = 0; var16 < 10; ++var16) {
             var17 = var4 + this.random.nextInt(16) + 8;
             var18 = this.random.nextInt(128);
             var19 = var5 + this.random.nextInt(16) + 8;
-            (new SugarCanePatchFeature()).generate(this.world, this.random, var17, var18, var19);
+            (new SugarCanePatchFeature()).generate(this.world, this.random, var17, getTopYWithMultiplier(this.world, this.random, var17, var19, 2, var18), var19);
         }
 
         if(this.random.nextInt(32) == 0) {
             var16 = var4 + this.random.nextInt(16) + 8;
             var17 = this.random.nextInt(128);
             var18 = var5 + this.random.nextInt(16) + 8;
-            (new PumpkinPatchFeature()).generate(this.world, this.random, var16, var17, var18);
+            (new PumpkinPatchFeature()).generate(this.world, this.random, var16, getTopYWithMultiplier(this.world, this.random, var16, var18, 2, var17), var18);
         }
 
         var16 = 0;
@@ -433,19 +433,19 @@ public class Alpha120ChunkGenerator extends OldChunkGenerator {
             var18 = var4 + this.random.nextInt(16) + 8;
             var19 = this.random.nextInt(128);
             var20 = var5 + this.random.nextInt(16) + 8;
-            (new CactusPatchFeature()).generate(this.world, this.random, var18, var19, var20);
+            (new CactusPatchFeature()).generate(this.world, this.random, var18, getTopYWithMultiplier(this.world, this.random, var18, var20, 2, var19), var20);
         }
 
         for(var17 = 0; var17 < 50; ++var17) {
             var18 = var4 + this.random.nextInt(16) + 8;
-            var19 = this.random.nextInt(this.random.nextInt(120) + 8);
+            var19 = this.random.nextInt(this.random.nextInt((this.world.getTopY() - 8) - this.world.getBottomY()) + 8) + this.world.getBottomY();
             var20 = var5 + this.random.nextInt(16) + 8;
             (new SpringFeature(this.theme.getFlowingLiquidBlock())).generate(this.world, this.random, var18, var19, var20);
         }
 
         for(var17 = 0; var17 < 20; ++var17) {
             var18 = var4 + this.random.nextInt(16) + 8;
-            var19 = this.random.nextInt(this.random.nextInt(this.random.nextInt(112) + 8) + 8);
+            var19 = this.random.nextInt(this.random.nextInt(this.random.nextInt((this.world.getTopY() - 16) - this.world.getBottomY()) + 8) + 8) + this.world.getBottomY();
             var20 = var5 + this.random.nextInt(16) + 8;
             (new SpringFeature(Block.FLOWING_LAVA.id)).generate(this.world, this.random, var18, var19, var20);
         }

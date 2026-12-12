@@ -82,8 +82,7 @@ public class BWOOverworldChunkGenerator extends BWOChunkGenerator {
 
                 var27 += 0.5D;
                 if (this.worldType.getId().equals(BetterWorldOptions.NAMESPACE.id("amplified"))) {
-                    double heightScale = this.world.getHeight() / 256.0D;
-                    if (heightScale < 1.0D) heightScale = 1.0D;
+                    double heightScale = 1.25D;
 
                     if (var27 > 0.0D) {
                         var27 = (1.0D + var27 * 2.0D) * heightScale;

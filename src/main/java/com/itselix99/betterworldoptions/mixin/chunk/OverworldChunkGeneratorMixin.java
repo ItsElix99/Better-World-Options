@@ -1,5 +1,6 @@
 package com.itselix99.betterworldoptions.mixin.chunk;
 
+import com.itselix99.betterworldoptions.api.chunk.BWOChunkGenerator;
 import com.itselix99.betterworldoptions.config.Config;
 import com.itselix99.betterworldoptions.interfaces.BWONoise;
 import com.itselix99.betterworldoptions.world.BWOOverworldChunkGeneratorImpl;
@@ -294,32 +295,24 @@ public class OverworldChunkGeneratorMixin {
             method = "decorate",
             at = @At(
                     value = "INVOKE",
-                    target = "Lnet/minecraft/world/gen/feature/LakeFeature;generate(Lnet/minecraft/world/World;Ljava/util/Random;III)Z",
+                    target = "Ljava/util/Random;nextInt(I)I",
                     ordinal = 0
             )
     )
-    private boolean bwo_cancelLakeGenerationWithLargeStructures(LakeFeature instance, World world, Random random, int x, int y, int z, Operation<Boolean> original, @Share("largeStructure") LocalBooleanRef largeStructure) {
-        if (!largeStructure.get()) {
-            return original.call(instance, world, random, x, y, z);
-        }
-
-        return false;
+    private int bwo_cancelWaterLakeGenWithLargeStructures(Random instance, int bound, Operation<Integer> original, @Share("largeStructure") LocalBooleanRef largeStructure) {
+        return largeStructure.get() ? 1 : original.call(instance, bound);
     }
 
     @WrapOperation(
             method = "decorate",
             at = @At(
                     value = "INVOKE",
-                    target = "Lnet/minecraft/world/gen/feature/LakeFeature;generate(Lnet/minecraft/world/World;Ljava/util/Random;III)Z",
-                    ordinal = 1
+                    target = "Ljava/util/Random;nextInt(I)I",
+                    ordinal = 4
             )
     )
-    private boolean bwo_cancelLakeGenerationWithLargeStructures2(LakeFeature instance, World world, Random random, int x, int y, int z, Operation<Boolean> original, @Share("largeStructure") LocalBooleanRef largeStructure) {
-        if (!largeStructure.get()) {
-            return original.call(instance, world, random, x, y, z);
-        }
-
-        return false;
+    private int bwo_cancelLavaLakeGenWithLargeStructures(Random instance, int bound, Operation<Integer> original, @Share("largeStructure") LocalBooleanRef largeStructure) {
+        return largeStructure.get() ? 1 : original.call(instance, bound);
     }
 
     @WrapOperation(
@@ -410,9 +403,9 @@ public class OverworldChunkGeneratorMixin {
 
             for (int var120 = 0; var120 < var62; var120++) {
                 int var79 = var4 + this.random.nextInt(16) + 8;
-                int var88 = this.random.nextInt(this.world.getTopY());
+                int var88 = this.random.nextInt(128);
                 int var99 = var5 + this.random.nextInt(16) + 8;
-                (new PlantPatchFeature(Block.DANDELION.id)).generate(this.world, this.random, var79, var88, var99);
+                (new PlantPatchFeature(Block.DANDELION.id)).generate(this.world, this.random, var79, BWOChunkGenerator.getTopYWithOffset(this.world, this.random, var79, var99, 32, var88), var99);
             }
         }
     }
@@ -451,9 +444,9 @@ public class OverworldChunkGeneratorMixin {
 
             for (int var120 = 0; var120 < var62; var120++) {
                 int var79 = var4 + this.random.nextInt(16) + 8;
-                int var88 = this.random.nextInt(this.world.getTopY());
+                int var88 = this.random.nextInt(128);
                 int var99 = var5 + this.random.nextInt(16) + 8;
-                (new PlantPatchFeature(Block.ROSE.id)).generate(this.world, this.random, var79, var88, var99);
+                (new PlantPatchFeature(Block.ROSE.id)).generate(this.world, this.random, var79, BWOChunkGenerator.getTopYWithOffset(this.world, this.random, var79, var99, 32, var88), var99);
             }
         }
     }

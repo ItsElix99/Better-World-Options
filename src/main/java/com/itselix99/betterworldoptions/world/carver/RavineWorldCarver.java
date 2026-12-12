@@ -175,7 +175,7 @@ public class RavineWorldCarver extends Generator {
     protected void place(World world, int startChunkX, int startChunkZ, int chunkX, int chunkZ, byte[] blocks) {
         if(this.random.nextInt(50) == 0) {
             double var7 = startChunkX * 16 + this.random.nextInt(16);
-            double var9 = this.random.nextInt(this.world.getBottomY(), this.random.nextInt(40) + 8) + 20;
+            double var9 = this.random.nextInt(this.random.nextInt(40) + 8) + 20;
             double var11 = startChunkZ * 16 + this.random.nextInt(16);
             byte var13 = 1;
 

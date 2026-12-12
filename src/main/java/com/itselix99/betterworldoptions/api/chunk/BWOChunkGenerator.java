@@ -21,6 +21,7 @@ import net.minecraft.world.biome.Biome;
 import net.minecraft.world.chunk.Chunk;
 import net.minecraft.world.chunk.ChunkSource;
 import net.minecraft.world.gen.chunk.OverworldChunkGenerator;
+import net.minecraft.world.gen.feature.*;
 import net.modificationstation.stationapi.api.block.States;
 import net.modificationstation.stationapi.api.util.Identifier;
 import net.modificationstation.stationapi.api.util.math.MathHelper;
@@ -565,6 +566,32 @@ public class BWOChunkGenerator extends OverworldChunkGenerator {
         }
 
         return this.worldType.getName() + "LevelSource";
+    }
+
+    public static int getTopYWithMultiplier(World world, Random random, int x, int z, int heightMultiplier, int originalHeight) {
+        if (world.getHeight() > 128) {
+            int topY = world.getTopY(x, z);
+            if (topY <= 0) {
+                topY = 1;
+            }
+
+            return random.nextInt(topY * heightMultiplier);
+        }
+
+        return originalHeight;
+    }
+
+    public static int getTopYWithOffset(World world, Random random, int x, int z, int heightOffset, int originalHeight) {
+        if (world.getHeight() > 128) {
+            int topY = world.getTopY(x, z);
+            if (topY <= 0) {
+                topY = 1;
+            }
+
+            return random.nextInt(topY + heightOffset);
+        }
+
+        return originalHeight;
     }
 
     public static void setSizeLimits(int minX, int maxX, int minZ, int maxZ) {

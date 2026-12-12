@@ -120,28 +120,28 @@ public class OldChunkGenerator extends BWOChunkGenerator {
 
         for(int var6 = 0; var6 < 20; ++var6) {
             int var7 = var4 + this.random.nextInt(16);
-            int var8 = this.random.nextInt(this.world.getBottomY(), 128);
+            int var8 = this.random.nextInt(128 - this.world.getBottomY()) + this.world.getBottomY();
             int var9 = var5 + this.random.nextInt(16);
             (new OldOreFeature(Block.COAL_ORE.id)).generate(this.world, this.random, var7, var8, var9);
         }
 
         for(int var10 = 0; var10 < 10; ++var10) {
             int var11 = var4 + this.random.nextInt(16);
-            int var12 = this.random.nextInt(this.world.getBottomY(), 64);
+            int var12 = this.random.nextInt(64 - this.world.getBottomY()) + this.world.getBottomY();
             int var13 = var5 + this.random.nextInt(16);
             (new OldOreFeature(Block.IRON_ORE.id)).generate(this.world, this.random, var11, var12, var13);
         }
 
         if(this.random.nextInt(2) == 0) {
             int var14 = var4 + this.random.nextInt(16);
-            int var15 = this.random.nextInt(this.world.getBottomY(), 32);
+            int var15 = this.random.nextInt(32 - this.world.getBottomY()) + this.world.getBottomY();
             int var16 = var5 + this.random.nextInt(16);
             (new OldOreFeature(Block.GOLD_ORE.id)).generate(this.world, this.random, var14, var15, var16);
         }
 
         if(this.random.nextInt(8) == 0) {
             int var17 = var4 + this.random.nextInt(16);
-            int var18 = this.random.nextInt(this.world.getBottomY(), 16);
+            int var18 = this.random.nextInt(16 - this.world.getBottomY()) + this.world.getBottomY();
             int var19 = var5 + this.random.nextInt(16);
             (new OldOreFeature(Block.DIAMOND_ORE.id)).generate(this.world, this.random, var17, var18, var19);
         }
@@ -156,14 +156,14 @@ public class OldChunkGenerator extends BWOChunkGenerator {
                 int var26 = var4 + this.random.nextInt(16) + 8;
                 int var27 = this.random.nextInt(128);
                 int var28 = var5 + this.random.nextInt(16) + 8;
-                (new PlantPatchFeature(Block.DANDELION.id)).generate(this.world, this.random, var26, var27, var28);
+                (new PlantPatchFeature(Block.DANDELION.id)).generate(this.world, this.random, var26, getTopYWithOffset(this.world, this.random, var26, var28, 32, var27), var28);
             }
 
             for(int var25 = 0; var25 < 24; ++var25) {
                 int var26 = var4 + this.random.nextInt(16) + 8;
                 int var27 = this.random.nextInt(128);
                 int var28 = var5 + this.random.nextInt(16) + 8;
-                (new PlantPatchFeature(Block.ROSE.id)).generate(this.world, this.random, var26, var27, var28);
+                (new PlantPatchFeature(Block.ROSE.id)).generate(this.world, this.random, var26, getTopYWithOffset(this.world, this.random, var26, var28, 32, var27), var28);
             }
         }
 

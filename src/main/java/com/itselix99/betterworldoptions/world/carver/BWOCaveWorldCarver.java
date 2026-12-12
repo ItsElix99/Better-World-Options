@@ -3,6 +3,7 @@ package com.itselix99.betterworldoptions.world.carver;
 import java.util.Random;
 
 import com.itselix99.betterworldoptions.api.chunk.BWOChunkGenerator;
+import com.itselix99.betterworldoptions.config.Config;
 import net.minecraft.block.Block;
 import net.minecraft.util.math.MathHelper;
 import net.minecraft.world.World;
@@ -14,10 +15,12 @@ public class BWOCaveWorldCarver extends Generator {
     protected BWOChunkGenerator chunkGenerator;
     protected World world;
     protected FlattenedChunk chunk;
+    public boolean fixCaves;
 
     public BWOCaveWorldCarver(BWOChunkGenerator chunkGenerator, World world) {
         this.chunkGenerator = chunkGenerator;
         this.world = world;
+        this.fixCaves = Config.BWOConfig.world.caveFix;
     }
 
     protected void place(long seed, int chunkX, int chunkZ, byte[] blocks, double x, double y, double z) {
@@ -29,7 +32,7 @@ public class BWOCaveWorldCarver extends Generator {
         double var19 = chunkZ * 16 + 8;
         float var21 = 0.0F;
         float var22 = 0.0F;
-        Random var23 = new Random(this.random.nextLong());
+        Random var23 = new Random(this.fixCaves ? seed : this.random.nextLong());
         if (tunnelCount <= 0) {
             int var24 = this.range * 16 - 16;
             tunnelCount = var24 - var23.nextInt(var24 / 4);
@@ -63,9 +66,9 @@ public class BWOCaveWorldCarver extends Generator {
             var21 *= 0.75F;
             var22 += (var23.nextFloat() - var23.nextFloat()) * var23.nextFloat() * 2.0F;
             var21 += (var23.nextFloat() - var23.nextFloat()) * var23.nextFloat() * 4.0F;
-            if (!var55 && tunnel == var25 && baseWidth > 1.0F) {
-                this.placeTunnels(0, chunkX, chunkZ, blocks, x, y, z, var23.nextFloat() * 0.5F + 0.5F, yaw - ((float)Math.PI / 2F), pitch / 3.0F, tunnel, tunnelCount, 1.0D);
-                this.placeTunnels(0, chunkX, chunkZ, blocks, x, y, z, var23.nextFloat() * 0.5F + 0.5F, yaw + ((float)Math.PI / 2F), pitch / 3.0F, tunnel, tunnelCount, 1.0D);
+            if (!var55 && tunnel == var25 && baseWidth > 1.0F && (!this.fixCaves || tunnelCount > 0)) {
+                this.placeTunnels(this.fixCaves ? var23.nextLong() : 0, chunkX, chunkZ, blocks, x, y, z, var23.nextFloat() * 0.5F + 0.5F, yaw - ((float)Math.PI / 2F), pitch / 3.0F, tunnel, tunnelCount, 1.0D);
+                this.placeTunnels(this.fixCaves ? var23.nextLong() : 0, chunkX, chunkZ, blocks, x, y, z, var23.nextFloat() * 0.5F + 0.5F, yaw + ((float)Math.PI / 2F), pitch / 3.0F, tunnel, tunnelCount, 1.0D);
                 return;
             }
 
@@ -182,11 +185,11 @@ public class BWOCaveWorldCarver extends Generator {
 
         for(int var8 = 0; var8 < var7; ++var8) {
             double var9 = startChunkX * 16 + this.random.nextInt(16);
-            double var11 = this.random.nextInt(this.world.getBottomY(), this.random.nextInt(this.world.getTopY() - 8) + 8);
+            double var11 = this.random.nextInt(this.random.nextInt((this.world.getTopY() - 8) - this.world.getBottomY()) + 8) + this.world.getBottomY();
             double var13 = startChunkZ * 16 + this.random.nextInt(16);
             int var15 = 1;
             if (this.random.nextInt(4) == 0) {
-                this.place(0, chunkX, chunkZ, blocks, var9, var11, var13);
+                this.place(this.fixCaves ? this.random.nextLong() : 0, chunkX, chunkZ, blocks, var9, var11, var13);
                 var15 += this.random.nextInt(4);
             }
 
@@ -194,7 +197,11 @@ public class BWOCaveWorldCarver extends Generator {
                 float var17 = this.random.nextFloat() * (float)Math.PI * 2.0F;
                 float var18 = (this.random.nextFloat() - 0.5F) * 2.0F / 8.0F;
                 float var19 = this.random.nextFloat() * 2.0F + this.random.nextFloat();
-                this.placeTunnels(0, chunkX, chunkZ, blocks, var9, var11, var13, var19, var17, var18, 0, 0, 1.0D);
+                if(this.fixCaves && this.random.nextInt(10) == 0) {
+                    var19 *= this.random.nextFloat() * this.random.nextFloat() * 3.0F + 1.0F;
+                }
+
+                this.placeTunnels(this.fixCaves ? this.random.nextLong() : 0, chunkX, chunkZ, blocks, var9, var11, var13, var19, var17, var18, 0, 0, 1.0D);
             }
         }
 

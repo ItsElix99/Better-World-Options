@@ -5,7 +5,6 @@ import com.itselix99.betterworldoptions.api.options.OptionType;
 import com.itselix99.betterworldoptions.config.Config;
 import com.itselix99.betterworldoptions.interfaces.BWOBiome;
 import com.itselix99.betterworldoptions.util.noise.BWOOctavePerlinNoiseSampler;
-import com.itselix99.betterworldoptions.world.carver.AdvUpdCaveWorldCarver;
 import com.itselix99.betterworldoptions.world.feature.adventureupdate.AdvUpdLakeFeature;
 import com.itselix99.betterworldoptions.world.worldtypes.adventureupdate.biome.properties.Release11BiomeProperties;
 import com.itselix99.betterworldoptions.world.worldtypes.adventureupdate.biome.source.AdvUpdBiomeSource;
@@ -38,7 +37,7 @@ public class AdvUpdChunkGenerator extends BWOChunkGenerator {
         this.advUpdBiomeProperties = (AdvUpdBiomeProperties) this.biomeProperties;
         this.amplified = this.bwoProperties.bwo_getOptionValue("Amplified", OptionType.WORLD_TYPE_OPTION, false);
 
-        this.cave = new AdvUpdCaveWorldCarver(this, world);
+        this.cave.fixCaves = true;
     }
 
     public void buildTerrain(FlattenedChunk chunk, int chunkX, int chunkZ, byte[] blocks, double[] temperatures) {
@@ -247,14 +246,14 @@ public class AdvUpdChunkGenerator extends BWOChunkGenerator {
 
         if (!var11 && this.random.nextInt(4) == 0) {
             int var12 = var4 + this.random.nextInt(16) + 8;
-            int var13 = this.random.nextInt(this.world.getTopY());
+            int var13 = this.random.nextInt(this.world.getTopY() - this.world.getBottomY()) + this.world.getBottomY();
             int var14 = var5 + this.random.nextInt(16) + 8;
             (new AdvUpdLakeFeature(this.theme.getLiquidBlock())).generate(this.world, this.random, var12, var13, var14);
         }
 
         if (!var11 && this.random.nextInt(8) == 0) {
             int var15 = var4 + this.random.nextInt(16) + 8;
-            int var16 = this.random.nextInt(this.random.nextInt(this.world.getTopY() - 8) + 8);
+            int var16 = this.random.nextInt(this.random.nextInt((this.world.getTopY() - 8) - this.world.getBottomY()) + 8) + this.world.getBottomY();
             int var17 = var5 + this.random.nextInt(16) + 8;
             if (var16 < 63 || this.random.nextInt(10) == 0) {
                 (new AdvUpdLakeFeature(Block.LAVA.id)).generate(this.world, this.random, var15, var16, var17);
@@ -263,7 +262,7 @@ public class AdvUpdChunkGenerator extends BWOChunkGenerator {
 
         for (int var18 = 0; var18 < 8; ++var18) {
             int var19 = var4 + this.random.nextInt(16) + 8;
-            int var20 = this.random.nextInt(this.world.getTopY());
+            int var20 = this.random.nextInt(this.world.getTopY() - this.world.getBottomY()) + this.world.getBottomY();
             int var21 = var5 + this.random.nextInt(16) + 8;
             (new DungeonFeature()).generate(this.world, this.random, var19, var20, var21);
         }
