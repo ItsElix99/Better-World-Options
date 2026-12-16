@@ -12,13 +12,13 @@ public class OverworldDimensionMixin extends Dimension implements StationDimensi
 
     @Override
     public int getHeight() {
-        if (Config.BWOConfig.world.modernHeightLimit) {
-            return 384;
-        }
-
         BWOWorldPropertiesStorage bwoWorldPropertiesStorage = BWOWorldPropertiesStorage.getInstance();
         if (this.world.isRemote && !bwoWorldPropertiesStorage.isBWOServer) {
             return 128;
+        }
+
+        if (Config.BWOConfig.world.modernHeightLimit) {
+            return 384;
         }
 
         return Config.BWOConfig.world.worldHeightLimit.getIntValue();
@@ -26,13 +26,13 @@ public class OverworldDimensionMixin extends Dimension implements StationDimensi
 
     @Override
     public int getBottomY() {
-        if (Config.BWOConfig.world.modernHeightLimit) {
-            return -64;
-        }
-
         BWOWorldPropertiesStorage bwoWorldPropertiesStorage = BWOWorldPropertiesStorage.getInstance();
         if (this.world.isRemote && !bwoWorldPropertiesStorage.isBWOServer) {
             return 0;
+        }
+
+        if (Config.BWOConfig.world.modernHeightLimit) {
+            return -64;
         }
 
         return 0;

@@ -1,8 +1,10 @@
 package com.itselix99.betterworldoptions.world.worldtypes.flat.biomesource;
 
+import com.itselix99.betterworldoptions.api.chunk.BWOChunkGenerator;
 import com.itselix99.betterworldoptions.api.options.OptionType;
 import com.itselix99.betterworldoptions.interfaces.BWOBiomeSource;
 import com.itselix99.betterworldoptions.interfaces.BWOProperties;
+import com.itselix99.betterworldoptions.interfaces.BWOWorld;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.util.math.BlockPos;
@@ -10,6 +12,7 @@ import net.minecraft.util.math.ChunkPos;
 import net.minecraft.world.World;
 import net.minecraft.world.biome.Biome;
 import net.minecraft.world.biome.source.BiomeSource;
+import net.minecraft.world.chunk.ChunkSource;
 
 import java.util.Arrays;
 import java.util.List;
@@ -17,15 +20,16 @@ import java.util.Random;
 
 public class FlatBiomeSource extends BiomeSource implements BWOBiomeSource {
     private Biome biome;
+    private boolean superflat;
     private double temperature;
     private double downfall;
 
     public FlatBiomeSource(World world) {
         super(world);
         BWOProperties bwoProperties = (BWOProperties) world.getProperties();
-        boolean superflat = bwoProperties.bwo_getOptionValue("Superflat", OptionType.WORLD_TYPE_OPTION, false);
+        this.superflat = bwoProperties.bwo_getOptionValue("Superflat", OptionType.WORLD_TYPE_OPTION, false);
 
-        if (!superflat) {
+        if (!this.superflat) {
             this.biome = Biome.PLAINS;
             this.temperature = 0.5D;
             this.downfall = 0.5D;
@@ -133,10 +137,19 @@ public class FlatBiomeSource extends BiomeSource implements BWOBiomeSource {
     }
 
     public boolean bwo_isBiomeWithin(World world, int x, int z, int range, List<Biome> biomes) {
-        if (this.biome != null) {
-            return biomes.contains(this.biome);
+        ChunkSource chunkGenerator = ((BWOWorld) world).bwo_getChunkGenerator();
+
+        if (this.superflat) {
+            if (chunkGenerator instanceof BWOChunkGenerator bwoChunkGenerator && bwoChunkGenerator.useSurfaceHeightForStructures()) {
+                int chunkX = x >> 4;
+                int chunkZ = z >> 4;
+
+                return bwoChunkGenerator.isValidChunkForStructure(chunkX, chunkZ) && biomes.contains(this.biome != null ? this.biome : this.getBiome(x, z));
+            }
         } else {
-            return biomes.contains(this.getBiome(x, z));
+            return biomes.contains(this.biome != null ? this.biome : this.getBiome(x, z));
         }
+
+        return false;
     }
 }

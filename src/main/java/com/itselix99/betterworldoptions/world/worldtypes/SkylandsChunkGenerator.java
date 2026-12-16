@@ -2,15 +2,24 @@ package com.itselix99.betterworldoptions.world.worldtypes;
 
 import com.itselix99.betterworldoptions.BetterWorldOptions;
 import com.itselix99.betterworldoptions.api.chunk.BWOChunkGenerator;
+import com.itselix99.betterworldoptions.api.structure.Structure;
 import com.itselix99.betterworldoptions.config.Config;
 import com.itselix99.betterworldoptions.util.noise.BWOOctavePerlinNoiseSampler;
 import net.minecraft.block.Block;
 import net.minecraft.world.World;
 import net.minecraft.world.biome.Biome;
+import net.minecraft.world.chunk.ChunkSource;
+import net.modificationstation.stationapi.api.util.Identifier;
 import net.modificationstation.stationapi.api.util.math.MathHelper;
 import net.modificationstation.stationapi.impl.world.chunk.FlattenedChunk;
 
+import java.util.HashSet;
+import java.util.Random;
+import java.util.Set;
+
 public class SkylandsChunkGenerator extends BWOChunkGenerator {
+    private final Set<Identifier> incompatibleStructures = new HashSet<>();
+
     public SkylandsChunkGenerator(World world, long seed) {
         super(world, seed);
         this.minLimitPerlinNoise = new BWOOctavePerlinNoiseSampler(this.random, 16, true);
@@ -25,6 +34,11 @@ public class SkylandsChunkGenerator extends BWOChunkGenerator {
         if (!this.finiteWorldType.equals("MCPE")) {
             this.finiteWorldType = null;
         }
+
+        this.incompatibleStructures.add(BetterWorldOptions.NAMESPACE.id("mineshaft"));
+        this.incompatibleStructures.add(BetterWorldOptions.NAMESPACE.id("village"));
+        this.incompatibleStructures.add(BetterWorldOptions.NAMESPACE.id("notchVillage"));
+        this.incompatibleStructures.add(BetterWorldOptions.NAMESPACE.id("brickPyramid"));
     }
 
     public void buildTerrain(FlattenedChunk chunk, int chunkX, int chunkZ, byte[] blocks, double[] temperatures) {
@@ -41,7 +55,9 @@ public class SkylandsChunkGenerator extends BWOChunkGenerator {
         this.heightMap = this.generateHeightMap(this.heightMap, chunkX * var6, 0, chunkZ * var6, var8, var9, var10);
         this.stapiFixNoiseValues(var5);
 
-        int[] surfaceHeights = new int[256];
+        int maxSurfaceHeight = this.world.getBottomY();
+        this.setSurfaceHeight(chunkX, chunkZ, maxSurfaceHeight);
+
         for (int var11 = 0; var11 < var6; ++var11) {
             for (int var12 = 0; var12 < var6; ++var12) {
                 for (int var13 = 0; var13 < var5; ++var13) {
@@ -77,11 +93,11 @@ public class SkylandsChunkGenerator extends BWOChunkGenerator {
                                 if (var48 > 0.0D) {
                                     var53 = Block.STONE.id;
 
-                                    int y = var13 * 4 + var32;
-                                    int x = var11 * 8 + var43;
-                                    int z = var12 * 8 + var52;
+                                    int surfaceHeight = var13 * 4 + var32 + this.world.getBottomY() + 1;
 
-                                    surfaceHeights[x + z * 16] = y;
+                                    if (surfaceHeight > maxSurfaceHeight) {
+                                        this.setSurfaceHeight(chunkX, chunkZ, surfaceHeight);
+                                    }
                                 }
 
                                 this.setBlock(chunk, var11 * 8 + var43, var13 * 4 + var32, var12 * 8 + var52, blocks, var44, var53);
@@ -101,8 +117,6 @@ public class SkylandsChunkGenerator extends BWOChunkGenerator {
                 }
             }
         }
-
-        this.setSurfaceHeightForStructures(chunkX, chunkZ, surfaceHeights);
     }
 
     public void buildSurfaces(FlattenedChunk chunk, int chunkX, int chunkZ, byte[] blocks, Biome[] biomes) {
@@ -193,8 +207,36 @@ public class SkylandsChunkGenerator extends BWOChunkGenerator {
         return new int[]{0, 0, erosion};
     }
 
+    protected void buildStructures(ChunkSource source, World world, int chunkX, int chunkZ, byte[] blocks) {
+        for (Structure structure : Structure.getStructuresList()) {
+            if (structure.getStructureFeature() != null && this.bwoProperties.bwo_isGenerateStructure(structure.getId())) {
+                if (!this.incompatibleStructures.contains(structure.getId())) {
+                    structure.getStructureFeature().place(source, world, chunkX, chunkZ, blocks);
+                }
+            }
+        }
+    }
+
+    public boolean placeStructures(World world, Random random, int chunkX, int chunkZ) {
+        boolean largeStructure = false;
+
+        for (Structure structure : Structure.getStructuresList()) {
+            if (structure.getStructureFeature() != null && this.bwoProperties.bwo_isGenerateStructure(structure.getId())) {
+                if (!this.incompatibleStructures.contains(structure.getId())) {
+                    boolean valid = structure.getStructureFeature().place(world, random, chunkX, chunkZ);
+
+                    if (structure.isLargeStructure()) {
+                        largeStructure = valid;
+                    }
+                }
+            }
+        }
+
+        return largeStructure;
+    }
+
     public int getMinSurfaceHeight() {
-        return 40;
+        return 32;
     }
 
     protected double[] generateHeightMap(double[] heightMap, int x, int y, int z, int sizeX, int sizeY, int sizeZ) {

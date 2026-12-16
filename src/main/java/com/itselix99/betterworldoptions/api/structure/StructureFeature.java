@@ -1,5 +1,7 @@
 package com.itselix99.betterworldoptions.api.structure;
 
+import com.itselix99.betterworldoptions.api.chunk.BWOChunkGenerator;
+import com.itselix99.betterworldoptions.interfaces.BWOWorld;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.World;
 import net.minecraft.world.chunk.ChunkSource;
@@ -37,6 +39,11 @@ public abstract class StructureFeature extends Generator {
             if (this.isFeatureChunk(startChunkX, startChunkZ)) {
                 StructureStart structureStart = this.createStructure(startChunkX, startChunkZ);
                 this.structures.put(ChunkPos.toLong(startChunkX, startChunkZ), structureStart);
+
+                ChunkSource chunkGenerator = ((BWOWorld) world).bwo_getChunkGenerator();
+                if (chunkGenerator instanceof BWOChunkGenerator bwoChunkGenerator && bwoChunkGenerator.useSurfaceHeightForStructures()) {
+                    bwoChunkGenerator.addValidChunksForStructures(startChunkX, startChunkZ);
+                }
             }
 
         }

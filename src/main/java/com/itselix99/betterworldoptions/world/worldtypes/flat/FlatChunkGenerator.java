@@ -42,7 +42,9 @@ public class FlatChunkGenerator extends BWOChunkGenerator {
         this.heightMap = this.generateHeightMap(this.heightMap, chunkX * var6, 0, chunkZ * var6, var8, var9, var10);
         this.stapiFixNoiseValues(var5);
 
-        int[] surfaceHeights = new int[256];
+        int maxSurfaceHeight = this.world.getBottomY();
+        this.setSurfaceHeight(chunkX, chunkZ, maxSurfaceHeight);
+
         for (int var11 = 0; var11 < var6; ++var11) {
             for (int var12 = 0; var12 < var6; ++var12) {
                 for (int var13 = 0; var13 < var5; ++var13) {
@@ -86,11 +88,11 @@ public class FlatChunkGenerator extends BWOChunkGenerator {
                                     if (var48 > falloff) {
                                         var53 = Block.STONE.id;
 
-                                        int y = var13 * 8 + var32;
-                                        int x = var11 * 4 + var43;
-                                        int z = var12 * 4 + var52;
+                                        int surfaceHeight = var13 * 8 + var32 + this.world.getBottomY() + 1;
 
-                                        surfaceHeights[x + z * 16] = y;
+                                        if (surfaceHeight > maxSurfaceHeight) {
+                                            this.setSurfaceHeight(chunkX, chunkZ, surfaceHeight);
+                                        }
                                     }
                                 }
 
@@ -111,8 +113,6 @@ public class FlatChunkGenerator extends BWOChunkGenerator {
                 }
             }
         }
-
-        this.setSurfaceHeightForStructures(chunkX, chunkZ, surfaceHeights);
     }
 
     public void buildSurfaces(FlattenedChunk chunk, int chunkX, int chunkZ, byte[] blocks, Biome[] biomes) {

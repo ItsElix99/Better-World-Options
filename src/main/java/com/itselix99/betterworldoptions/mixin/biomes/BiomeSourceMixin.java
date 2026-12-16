@@ -8,7 +8,6 @@ import net.minecraft.world.World;
 import net.minecraft.world.biome.Biome;
 import net.minecraft.world.biome.source.BiomeSource;
 import net.minecraft.world.chunk.ChunkSource;
-import net.modificationstation.stationapi.impl.util.math.ChunkPos;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 
@@ -27,20 +26,11 @@ public abstract class BiomeSourceMixin implements BWOBiomeSource {
         if (chunkGenerator instanceof BWOChunkGenerator bwoChunkGenerator && bwoChunkGenerator.useSurfaceHeightForStructures()) {
             int chunkX = x >> 4;
             int chunkZ = z >> 4;
-            long chunkPos = ChunkPos.toLong(chunkX, chunkZ);
-            int[] heights = bwoChunkGenerator.getSurfaceHeightCache().getOrDefault(chunkPos, null);
-            if (heights != null) {
-                int localX = x & 15;
-                int localZ = z & 15;
 
-                int surfaceY = heights[localX + localZ * 16];
-                return biomes.contains(this.getBiome(x, z)) && surfaceY > bwoChunkGenerator.getMinSurfaceHeight();
-            }
+            return bwoChunkGenerator.isValidChunkForStructure(chunkX, chunkZ) && biomes.contains(this.getBiome(x, z));
         } else {
             return biomes.contains(this.getBiome(x, z));
         }
-
-        return false;
     }
 
     public BlockPos bwo_findBiome(int x, int z, int range, List<Biome> biomes, Random random) {

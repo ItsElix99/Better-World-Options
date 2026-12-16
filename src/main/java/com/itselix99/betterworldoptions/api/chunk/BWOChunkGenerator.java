@@ -21,7 +21,6 @@ import net.minecraft.world.biome.Biome;
 import net.minecraft.world.chunk.Chunk;
 import net.minecraft.world.chunk.ChunkSource;
 import net.minecraft.world.gen.chunk.OverworldChunkGenerator;
-import net.minecraft.world.gen.feature.*;
 import net.modificationstation.stationapi.api.block.States;
 import net.modificationstation.stationapi.api.util.Identifier;
 import net.modificationstation.stationapi.api.util.math.MathHelper;
@@ -29,9 +28,7 @@ import net.modificationstation.stationapi.impl.util.math.ChunkPos;
 import net.modificationstation.stationapi.impl.world.chunk.ChunkSection;
 import net.modificationstation.stationapi.impl.world.chunk.FlattenedChunk;
 
-import java.util.HashMap;
-import java.util.Map;
-import java.util.Random;
+import java.util.*;
 
 public class BWOChunkGenerator extends OverworldChunkGenerator {
     protected Random random;
@@ -59,6 +56,9 @@ public class BWOChunkGenerator extends OverworldChunkGenerator {
     protected int shiftX;
     protected int shiftZ;
 
+    protected final Map<Long, Integer> surfaceHeightCache = new HashMap<>();
+    protected final Set<Long> validChunksStructures = new HashSet<>();
+
     protected BWOCaveWorldCarver cave;
     protected final RavineWorldCarver ravine;
 
@@ -74,7 +74,6 @@ public class BWOChunkGenerator extends OverworldChunkGenerator {
     protected final boolean farlands;
     protected final String farlandsShape;
     protected final int farlandsDistance;
-    protected final Map<Long, int[]> surfaceHeightCache;
 
     private static int[] sizeLimits;
 
@@ -98,7 +97,6 @@ public class BWOChunkGenerator extends OverworldChunkGenerator {
         this.farlands = this.bwoProperties.bwo_getOptionValue("Farlands", OptionType.GENERAL_OPTION, false);
         this.farlandsShape = this.bwoProperties.bwo_getOptionValue("FarlandsShape", OptionType.GENERAL_OPTION, "");
         this.farlandsDistance = this.bwoProperties.bwo_getOptionValue("FarlandsDistance", OptionType.GENERAL_OPTION, 0) / 2;
-        this.surfaceHeightCache = new HashMap<>();
 
         if (this.finiteWorldType.equals("MCPE")) {
             setSizeLimits(0, this.width, 0, this.length);
@@ -125,7 +123,9 @@ public class BWOChunkGenerator extends OverworldChunkGenerator {
         this.heightMap = this.generateHeightMap(this.heightMap, chunkX * var6, 0, chunkZ * var6, var8, var9, var10);
         this.stapiFixNoiseValues(var5);
 
-        int[] surfaceHeights = new int[256];
+        int maxSurfaceHeight = this.world.getBottomY();
+        this.setSurfaceHeight(chunkX, chunkZ, maxSurfaceHeight);
+
         for (int var11 = 0; var11 < var6; ++var11) {
             for (int var12 = 0; var12 < var6; ++var12) {
                 for (int var13 = 0; var13 < var5; ++var13) {
@@ -168,11 +168,11 @@ public class BWOChunkGenerator extends OverworldChunkGenerator {
                                 if (var48 > falloff) {
                                     var53 = Block.STONE.id;
 
-                                    int y = var13 * 8 + var32;
-                                    int x = var11 * 4 + var43;
-                                    int z = var12 * 4 + var52;
+                                    int surfaceHeight = var13 * 8 + var32 + this.world.getBottomY() + 1;
 
-                                    surfaceHeights[x + z * 16] = y;
+                                    if (surfaceHeight > maxSurfaceHeight) {
+                                        this.setSurfaceHeight(chunkX, chunkZ, surfaceHeight);
+                                    }
                                 }
 
                                 this.setBlock(chunk, var11 * 4 + var43, var13 * 8 + var32, var12 * 4 + var52, blocks, var44, var53);
@@ -192,8 +192,6 @@ public class BWOChunkGenerator extends OverworldChunkGenerator {
                 }
             }
         }
-
-        this.setSurfaceHeightForStructures(chunkX, chunkZ, surfaceHeights);
     }
 
     public void buildSurfaces(FlattenedChunk chunk, int chunkX, int chunkZ, byte[] blocks, Biome[] biomes) {
@@ -434,24 +432,33 @@ public class BWOChunkGenerator extends OverworldChunkGenerator {
         return largeStructure;
     }
 
+    protected void setSurfaceHeight(int chunkX, int chunkZ, int surfaceHeight) {
+        this.surfaceHeightCache.put(ChunkPos.toLong(chunkX, chunkZ), surfaceHeight);
+    }
+
+    public void addValidChunksForStructures(int chunkX, int chunkZ) {
+        for(int var3 = chunkX - 8; var3 <= chunkX + 8; ++var3) {
+            for (int var4 = chunkZ - 8; var4 <= chunkZ + 8; ++var4) {
+                this.validChunksStructures.add(ChunkPos.toLong(var3, var4));
+            }
+        }
+    }
+
+    public boolean isValidChunkForStructure(int chunkX, int chunkZ) {
+        if (this.validChunksStructures.contains(ChunkPos.toLong(chunkX, chunkZ))) {
+            return true;
+        }
+
+        int height = this.surfaceHeightCache.getOrDefault(ChunkPos.toLong(chunkX, chunkZ), this.world.getBottomY());
+        return height > this.getMinSurfaceHeight();
+    }
+
     public boolean useSurfaceHeightForStructures() {
         return true;
     }
 
     public int getMinSurfaceHeight() {
-        return 59;
-    }
-
-    public void setSurfaceHeightForStructures(int chunkX, int chunkZ, int[] surfaceHeights) {
-        for(int var1 = chunkX - 8; var1 <= chunkX + 8; ++var1) {
-            for (int var2 = chunkZ - 8; var2 <= chunkZ + 8; ++var2) {
-                this.surfaceHeightCache.put(ChunkPos.toLong(var1, var2), surfaceHeights);
-            }
-        }
-    }
-
-    public Map<Long, int[]> getSurfaceHeightCache() {
-        return this.surfaceHeightCache;
+        return this.worldType.getSeaLevel() - 4;
     }
 
     public Random getRandom() {

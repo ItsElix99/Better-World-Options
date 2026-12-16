@@ -40,7 +40,9 @@ public class Infdev327ChunkGenerator extends OldChunkGenerator {
         this.heightMap = this.generateHeightMap(this.heightMap, chunkX * var6, 0, chunkZ * var6, var8, var9, var10);
         this.stapiFixNoiseValues(var5);
 
-        int[] surfaceHeights = new int[256];
+        int maxSurfaceHeight = this.world.getBottomY();
+        this.setSurfaceHeight(chunkX, chunkZ, maxSurfaceHeight);
+
         for (int var11 = 0; var11 < var6; ++var11) {
             for (int var12 = 0; var12 < var6; ++var12) {
                 for (int var13 = 0; var13 < var5; ++var13) {
@@ -83,11 +85,11 @@ public class Infdev327ChunkGenerator extends OldChunkGenerator {
                                 if (var48 > falloff) {
                                     var53 = Block.STONE.id;
 
-                                    int y = var13 * 4 + var32;
-                                    int x = var11 * 4 + var43;
-                                    int z = var12 * 4 + var52;
+                                    int surfaceHeight = var13 * 4 + var32 + this.world.getBottomY() + 1;
 
-                                    surfaceHeights[x + z * 16] = y;
+                                    if (surfaceHeight > maxSurfaceHeight) {
+                                        this.setSurfaceHeight(chunkX, chunkZ, surfaceHeight);
+                                    }
                                 }
 
                                 this.setBlock(chunk, var11 * 4 + var43, var13 * 4 + var32, var12 * 4 + var52, blocks, var44, var53);
@@ -107,8 +109,6 @@ public class Infdev327ChunkGenerator extends OldChunkGenerator {
                 }
             }
         }
-
-        this.setSurfaceHeightForStructures(chunkX, chunkZ, surfaceHeights);
     }
 
     protected void stapiFixNoiseValues(int vertical) {

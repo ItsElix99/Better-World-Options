@@ -15,7 +15,7 @@ import com.itselix99.betterworldoptions.world.feature.old.OldPlantPatchFeature;
 import net.minecraft.block.Block;
 import net.minecraft.block.material.Material;
 import net.minecraft.world.World;
-import net.minecraft.world.biome.Biome;;
+import net.minecraft.world.biome.Biome;
 import net.minecraft.world.chunk.ChunkSource;
 import net.minecraft.world.gen.feature.Feature;
 import net.modificationstation.stationapi.api.util.math.MathHelper;
@@ -24,7 +24,6 @@ import net.modificationstation.stationapi.impl.world.chunk.FlattenedChunk;
 
 public class Infdev227ChunkGenerator extends OldChunkGenerator {
     protected final Map<Long, List<int[]>> flowersMap = new HashMap<>();
-    protected final Map<Long, Integer> maxTerrainHeightMap = new HashMap<>();
     protected final Random brickRandom = new Random();
     protected boolean betterDecoration;
 
@@ -61,14 +60,14 @@ public class Infdev227ChunkGenerator extends OldChunkGenerator {
         chunkX = farlandsChunks[0];
         chunkZ = farlandsChunks[1];
         List<int[]> flowers = new ArrayList<>();
-        int maxTerrainHeight = 0;
+        int maxSurfaceHeight = this.world.getBottomY();
+        this.setSurfaceHeight(chunkX, chunkZ, maxSurfaceHeight);
 
         int var5 = chunkX << 4;
         int var6 = chunkZ << 4;
         int var7 = 0;
 
         boolean useBlockStates = BetterWorldOptions.useBlockStates;
-        int[] surfaceHeights = new int[256];
         for(int var8 = var5; var8 < var5 + 16; ++var8) {
             for(int var9 = var6; var9 < var6 + 16; ++var9) {
                 int var10 = var8 / 1024;
@@ -85,14 +84,10 @@ public class Infdev227ChunkGenerator extends OldChunkGenerator {
                     }
                 }
 
-                if (var15 > maxTerrainHeight) {
-                    maxTerrainHeight = var15;
+                if (var15 > maxSurfaceHeight) {
+                    maxSurfaceHeight = var15;
+                    this.setSurfaceHeight(chunkX, chunkZ, maxSurfaceHeight + this.world.getBottomY());
                 }
-
-                int localX = var8 & 15;
-                int localZ = var9 & 15;
-
-                surfaceHeights[localX + localZ * 16] = var15;
 
                 int index = (var8 - var5) * 16 + var9 - var6;
                 double temperature = temperatures[index];
@@ -171,8 +166,6 @@ public class Infdev227ChunkGenerator extends OldChunkGenerator {
         }
 
         this.flowersMap.put(ChunkPos.toLong(chunkX, chunkZ), flowers);
-        this.maxTerrainHeightMap.put(ChunkPos.toLong(chunkX, chunkZ), maxTerrainHeight);
-        this.setSurfaceHeightForStructures(chunkX, chunkZ, surfaceHeights);
     }
 
     public void buildSurfaces(FlattenedChunk chunk, int chunkX, int chunkZ, byte[] blocks, Biome[] biomes) {
@@ -308,10 +301,9 @@ public class Infdev227ChunkGenerator extends OldChunkGenerator {
 
     protected void infdev325Decoration(int chunkX, int chunkZ, int x, int z) {
         if (this.betterDecoration) {
-            int maxTerrainHeight = this.maxTerrainHeightMap.getOrDefault(ChunkPos.toLong(chunkX, chunkZ), this.world.getTopY());
-            this.maxTerrainHeightMap.remove(ChunkPos.toLong(chunkX, chunkZ));
+            int maxSurfaceHeight = this.surfaceHeightCache.getOrDefault(ChunkPos.toLong(chunkX, chunkZ), this.world.getTopY());
 
-            for (int var6 = this.world.getBottomY(); var6 < maxTerrainHeight; var6 += 16) {
+            for (int var6 = this.world.getBottomY(); var6 < maxSurfaceHeight; var6 += 16) {
                 int var7 = (int) (this.forestNoise.sampleInverse((double) x * 0.0625D, (double) var6 * 0.0625D * 4.0D, (double) z * 0.0625D) + (double) (128 - var6) / 64.0D);
 
                 for (int var8 = 0; var8 < var7; ++var8) {
