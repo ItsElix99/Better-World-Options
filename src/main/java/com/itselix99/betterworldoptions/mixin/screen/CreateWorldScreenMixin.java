@@ -250,7 +250,7 @@ public class CreateWorldScreenMixin extends Screen {
                 this.lastEnteredWorldName = this.worldNameField.getText();
                 this.lastEnteredSeed = this.seedField.getText();
 
-                this.minecraft.setScreen(new BWOStructuresScreen(this, this.bwoWorldPropertiesStorage));
+                this.minecraft.setScreen(new BWOStructuresScreen(this, this.bwoWorldPropertiesStorage, false, null));
             } else if (button.id == 13) {
                 this.lastEnteredWorldName = this.worldNameField.getText();
                 this.lastEnteredSeed = this.seedField.getText();

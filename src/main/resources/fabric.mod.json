@@ -28,7 +28,8 @@
       "com.itselix99.betterworldoptions.world.BWOChunkDecorationListener"
     ],
     "stationapi:event_bus_client": [
-      "com.itselix99.betterworldoptions.event.TextureListener"
+      "com.itselix99.betterworldoptions.event.TextureListener",
+      "com.itselix99.betterworldoptions.event.EditWorldScreenListener"
     ],
     "stationapi:event_bus_server": [
       "com.itselix99.betterworldoptions.event.BWOServerListener"
