@@ -38,3 +38,4 @@ run/*
 !/run/config/
 /run/config/*
 !/run/config/hmifabric/
+run-server/*

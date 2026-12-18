@@ -1,13 +1,9 @@
 package com.itselix99.betterworldoptions.api.structure;
 
-import java.util.Arrays;
 import java.util.List;
 import java.util.Random;
 import net.minecraft.block.Block;
 import net.minecraft.block.entity.ChestBlockEntity;
-import net.minecraft.item.Item;
-import net.minecraft.item.ItemStack;
-import net.modificationstation.stationapi.api.util.collection.WeightedPicker;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.World;
 

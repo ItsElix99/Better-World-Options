@@ -69,6 +69,10 @@ public class AdvUpdFixedBiomeSource extends AdvUpdBiomeSource {
         return this.temperature;
     }
 
+    public float getTemperatureF(int x, int z) {
+        return (float) this.temperature;
+    }
+
     public float[] getDownfalls(float[] downfalls, int x, int z, int width, int depth) {
         if (downfalls == null || downfalls.length < width * depth) {
             downfalls = new float[width * depth];

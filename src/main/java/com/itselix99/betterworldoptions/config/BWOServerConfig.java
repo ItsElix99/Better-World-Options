@@ -24,6 +24,7 @@ import java.util.Properties;
 public class BWOServerConfig {
     private static final File generalOptionsConfigFile = new File(".", "config/betterworldoptions/general_options.cfg");
     private static final File worldTypeOptionsConfigFile = new File(".", "config/betterworldoptions/world_type_options.cfg");
+    private static final File structuresConfigFile = new File(".", "config/betterworldoptions/structures.cfg");
 
     public static void loadOptions() {
         try {
@@ -35,6 +36,11 @@ public class BWOServerConfig {
             if (!worldTypeOptionsConfigFile.exists()) {
                 worldTypeOptionsConfigFile.getParentFile().mkdirs();
                 createOrSaveConfigFile(OptionType.WORLD_TYPE_OPTION);
+            }
+
+            if (!structuresConfigFile.exists()) {
+                structuresConfigFile.getParentFile().mkdirs();
+                createOrSaveConfigFile(null);
             }
 
             Properties generalProps = new LinkedProperties();
@@ -125,9 +131,19 @@ public class BWOServerConfig {
                 }
             }
 
+            Properties structuresProps = new LinkedProperties();
+            FileInputStream in3 = new FileInputStream(structuresConfigFile);
+            structuresProps.load(in3);
+            in3.close();
+
+            for (Identifier structureId : bwoWorldPropertiesStorage.getStructures().keySet()) {
+                bwoWorldPropertiesStorage.setGenerateStructure(structureId, Boolean.parseBoolean(structuresProps.getProperty(structureId.toString(), String.valueOf(false))));
+            }
+
             BWOWorldPropertiesStorage.setInstance(bwoWorldPropertiesStorage);
             createOrSaveConfigFile(OptionType.GENERAL_OPTION);
             createOrSaveConfigFile(OptionType.WORLD_TYPE_OPTION);
+            createOrSaveConfigFile(null);
         } catch (Exception e) {
             e.printStackTrace();
         }
@@ -161,6 +177,14 @@ public class BWOServerConfig {
 
                 FileOutputStream out = new FileOutputStream(worldTypeOptionsConfigFile);
                 storeWithoutTimestamp(props, out, "Better World Options - World Type Options");
+                out.close();
+            } else {
+                for (Identifier structureId : bwoWorldPropertiesStorage.getStructures().keySet()) {
+                    props.setProperty(structureId.toString(), String.valueOf(false));
+                }
+
+                FileOutputStream out = new FileOutputStream(structuresConfigFile);
+                storeWithoutTimestamp(props, out, "Better World Options - Structures");
                 out.close();
             }
         } catch (Exception e) {

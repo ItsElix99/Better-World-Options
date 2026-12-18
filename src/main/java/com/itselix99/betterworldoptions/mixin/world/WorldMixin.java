@@ -230,7 +230,7 @@ public abstract class WorldMixin implements BWOWorld, StationFlatteningWorld {
     )
     private boolean bwo_advUpdTemperature(World instance, int x, int y, int z, int blockId, Operation<Boolean> original) {
         if (this.method_1781() instanceof AdvUpdBiomeSource advUpdBiomeSource) {
-            float temperature = (float) advUpdBiomeSource.getTemperature(x, z);
+            float temperature = advUpdBiomeSource.getTemperatureF(x, z);
             float temp = this.theme.isCold() ? 10.0F : 0.15F;
 
             if (temperature > temp) {

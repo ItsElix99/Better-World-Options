@@ -272,7 +272,7 @@ public class AdvUpdChunkGenerator extends BWOChunkGenerator {
 
         for(int var22 = var4 + 8; var22 < var4 + 8 + 16; ++var22) {
             for(int var23 = var5 + 8; var23 < var5 + 8 + 16; ++var23) {
-                float temperature = (float) this.world.method_1781().getTemperature(var22, var23);
+                float temperature = ((AdvUpdBiomeSource) this.world.method_1781()).getTemperatureF(var22, var23);
                 int var24 = this.world.getTopSolidBlockY(var22, var23);
                 float temp = this.theme.isCold() ? 10.0F : 0.15F;
 

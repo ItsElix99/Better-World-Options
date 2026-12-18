@@ -1,7 +1,5 @@
 package com.itselix99.betterworldoptions.world.biome;
 
-import net.fabricmc.api.EnvType;
-import net.fabricmc.api.Environment;
 import net.minecraft.world.biome.Biome;
 
 class BiomeCacheEntry {
@@ -29,12 +27,10 @@ class BiomeCacheEntry {
         return this.biomes[x & 15 | (z & 15) << 4];
     }
 
-    @Environment(EnvType.CLIENT)
     public float getTemperature(int x, int z) {
         return this.temperatures[x & 15 | (z & 15) << 4];
     }
 
-    @Environment(EnvType.CLIENT)
     public float getDownfall(int x, int z) {
         return this.downfalls[x & 15 | (z & 15) << 4];
     }

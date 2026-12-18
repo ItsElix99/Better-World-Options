@@ -11,6 +11,8 @@ import com.itselix99.betterworldoptions.api.structure.Structure;
 import com.itselix99.betterworldoptions.api.worldtype.WorldType;
 import com.itselix99.betterworldoptions.world.BWOWorldPropertiesStorage;
 import com.itselix99.betterworldoptions.interfaces.BWOProperties;
+import net.fabricmc.api.EnvType;
+import net.fabricmc.loader.impl.FabricLoaderImpl;
 import net.minecraft.nbt.NbtCompound;
 import net.minecraft.world.WorldProperties;
 import net.modificationstation.stationapi.api.util.Identifier;
@@ -100,7 +102,11 @@ public class WorldPropertiesMixin implements BWOProperties {
 
     @Override
     public boolean bwo_isGenerateStructure(Identifier id) {
-        return this.structures.get(id);
+        if (FabricLoaderImpl.INSTANCE.getEnvironmentType() == EnvType.CLIENT) {
+            return this.structures.get(id);
+        } else {
+            return BWOWorldPropertiesStorage.getInstance().isGenerateStructure(id);
+        }
     }
 
     @Unique

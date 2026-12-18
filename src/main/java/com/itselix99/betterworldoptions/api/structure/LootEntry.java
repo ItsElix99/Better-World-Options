@@ -1,9 +1,9 @@
 package com.itselix99.betterworldoptions.api.structure;
 
+import com.itselix99.betterworldoptions.util.WeightedPicker;
 import net.minecraft.block.entity.DispenserBlockEntity;
 import net.minecraft.inventory.Inventory;
 import net.minecraft.item.ItemStack;
-import net.modificationstation.stationapi.api.util.collection.WeightedPicker;
 
 import java.util.Arrays;
 import java.util.Random;
@@ -29,7 +29,7 @@ public class LootEntry extends WeightedPicker.Entry {
 
     public static void addLoot(Random random, LootEntry[] entries, Inventory inventory, int amount) {
         for(int var4 = 0; var4 < amount; ++var4) {
-            LootEntry var5 = WeightedPicker.getRandom(random, Arrays.asList(entries));
+            LootEntry var5 = WeightedPicker.pick(random, Arrays.asList(entries));
             int var6 = var5.minItemChance + random.nextInt(var5.maxItemChance - var5.minItemChance + 1);
             if(var5.item.getMaxCount() >= var6) {
                 ItemStack var9 = var5.item.copy();
@@ -48,7 +48,7 @@ public class LootEntry extends WeightedPicker.Entry {
 
     public static void addLoot(Random random, LootEntry[] entries, DispenserBlockEntity dispenser, int amount) {
         for(int var4 = 0; var4 < amount; ++var4) {
-            LootEntry var5 = WeightedPicker.getRandom(random, Arrays.asList(entries));
+            LootEntry var5 = WeightedPicker.pick(random, Arrays.asList(entries));
             int var6 = var5.minItemChance + random.nextInt(var5.maxItemChance - var5.minItemChance + 1);
             if(var5.item.getMaxCount() >= var6) {
                 ItemStack var9 = var5.item.copy();

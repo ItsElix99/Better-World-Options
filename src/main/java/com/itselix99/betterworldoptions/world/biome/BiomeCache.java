@@ -2,8 +2,6 @@ package com.itselix99.betterworldoptions.world.biome;
 
 import com.itselix99.betterworldoptions.util.Long2ObjectHashMap;
 import com.itselix99.betterworldoptions.world.worldtypes.adventureupdate.biome.source.AdvUpdBiomeSource;
-import net.fabricmc.api.EnvType;
-import net.fabricmc.api.Environment;
 import net.minecraft.world.biome.Biome;
 import net.minecraft.world.biome.source.BiomeSource;
 
@@ -39,12 +37,10 @@ public class BiomeCache {
         return this.getEntry(x, z).getBiome(x, z);
     }
 
-    @Environment(EnvType.CLIENT)
     public float getTemperature(int x, int z) {
         return this.getEntry(x, z).getTemperature(x, z);
     }
 
-    @Environment(EnvType.CLIENT)
     public float getDownfall(int x, int z) {
         return this.getEntry(x, z).getDownfall(x, z);
     }

@@ -99,6 +99,10 @@ public class AdvUpdBiomeSource extends BiomeSource implements BWOBiomeSource {
         return this.cache.getTemperature(x, z);
     }
 
+    public float getTemperatureF(int x, int z) {
+        return this.cache.getTemperature(x, z);
+    }
+
     public float[] getTemperatures(int x, int z, int width, int depth) {
         this.temperaturesBuffer = this.getTemperatures(this.temperaturesBuffer, x, z, width, depth);
         return this.temperaturesBuffer;
